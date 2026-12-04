@@ -1,20 +1,79 @@
-# Qué falta
+# Plan para retomar
 
-Estado al 4 dic 2026. Lo hecho está en [architecture.md](architecture.md); el guardado local y la sincronización, en [sync.md](sync.md).
+Estado al 4 dic 2026. Cómo funciona lo hecho: [architecture.md](architecture.md). Diseño del guardado local y la sincronización: [sync.md](sync.md). Cómo adoptarlo: [integration.md](integration.md).
 
-## Hecho y probado en navegador
-Solo con salud (rama `offline-kit`), en Safari de la Mac y en el iPhone con la PWA instalada: service worker con precache y versión por hash, aviso de versión nueva sin tomar el control solo, aviso de actualización fallida con reintento, versión que corre y cuándo se instaló, y limpieza automática del service worker al volver a `vite dev`.
+## Dónde quedó todo
 
-## Por hacer
-1. **`sync`:** extraer de `salud/apps/web/src/entry/` (`entry.db.ts`, `entry.store.ts`, `sync.utils.ts`) lo que no es de salud. Antes, leerlo completo. Ver las preguntas abiertas de [sync.md](sync.md) (relojes, tombstones, validación).
-2. **Exportar/importar** como adaptador de archivo del `sync` (fase 3 de [sync.md](sync.md)).
-3. **`persist()`** (`navigator.storage.persist()`): iOS borra los datos de una web tras ~7 días sin uso. Hoy ningún consumidor lo pide.
-4. **Migrar `escuela-formacion-politica` al kit.** Su `scripts/build-sw.ts` tiene el bug de `index.html` con `endsWith`, que el kit ya corrigió. Conserva su propio `appliesOnArrival`.
-5. **Cómo lo consumen los repos.** Hoy `link:@enrique/offline-kit` (`bun link` global), que solo sirve si el build se hace en este equipo. Si cambia, publicar en GitHub con tag, como `@enrique/ui`.
-6. **`src/build/` exige Node ≥ 22.18** (imports `.ts` sin compilar; lo carga la config de Vite). Revisar si algún despliegue construye con otra versión.
-7. **El aviso de conexión de salud:** el kit no lo cubre (no sabe si hay servidor). Hoy sale del estado de sync de salud.
+| Qué | Estado |
+|---|---|
+| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`, 2 commits, sin remoto. `bun run check`: 52 pruebas. |
+| `salud` (`~/Code/Personal/salud`) | Rama `offline-kit` (sale de `symptoms`), 6 commits, **sin merge**. Usa el kit por `link:@enrique/offline-kit` (`bun link` global). |
+| Desplegado en casita | Salud con el kit, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy` desde la rama; exige árbol limpio. |
+| https en casita | Caddy con `tls internal` (CA propia, `Caddy Local Authority - 2026 ECC Root`). Perfil instalado en la Mac y en el iPhone de Enrique. El bloque `http://salud.casita.lan` sigue, a propósito. |
+| Servidores locales | Ninguno corriendo. Salud: `dev:web` o `vite preview`, ambos en el 4217 (uno u otro); la API local, en el 8787. |
+
+**Probado a ojo** (Safari de la Mac y iPhone con la PWA instalada): abrir sin red, aviso de versión nueva y «Actualizar» (también al reanudar la PWA), «No se pudo actualizar» con «Reintentar», versión en Ajustes, anotar sin conexión y que llegue al reconectar. **Probado con pruebas automáticas** (cachés y redes simulados): el resto de la lógica.
+
+## Plan, en orden
+
+Cada paso termina con `bun run check` en el kit y en salud, y con lo que se vea en un navegador dicho como «sin probar» hasta que Enrique lo vea.
+
+### 1. `persist()` (chico)
+- **Qué:** `navigator.storage.persist()` contra el borrado de iOS tras ~7 días sin uso.
+- **Dónde:** `solid/createOffline.ts` al registrar, o una función aparte; decidir al empezar.
+- **Hecho cuando:** pide la persistencia una vez, guarda el resultado y lo expone en `state`. Con pruebas del lado puro (cuándo se pide, qué se hace si se niega).
+- **Cuidado:** iOS solo la concede a una PWA instalada. En Safari normal dirá que no.
+
+### 2. Leer el cliente de sync de salud y decidir qué se extrae
+- **Qué:** `salud/apps/web/src/entry/` entero: `entry.db.ts` (IndexedDB por usuario), `entry.store.ts` (guarda local, `pending`/`rejected`, bucle, estados), `sync.utils.ts` (`applySync`), y el servidor `syncEntries` en `entry.queries.ts`.
+- **Resultado:** una tabla «genérico / de salud» en `sync.md`, y cerradas las preguntas abiertas de ese documento (relojes, tombstones, validación, cursor del archivo).
+- **No** escribir código antes de tener esa tabla.
+
+### 3. Extraer `sync`, fase 1: store local + estados por registro
+- **Qué:** `createCollection` con IndexedDB, estado por registro (`synced | pending | rejected`), reintento y `remote` opcional; sin exportar todavía.
+- **Hecho cuando:** pruebas con una IndexedDB y una red simuladas, rompiendo cada pieza a propósito para ver que fallan.
+
+### 4. Salud pasa a usar el kit para sync
+- **Qué:** reemplazar `entry.db.ts`/`entry.store.ts` por el kit, **sin cambiar comportamiento**. La única prueba de sync del cliente de salud es `sync.utils.test.ts` (`applySync`); `entry.store.ts` y `entry.db.ts` no tienen pruebas, así que **antes de moverlos hay que escribirlas** para fijar el comportamiento actual. Con eso, las pruebas siguen pasando solo con cambios de imports.
+- **Riesgo:** hay datos reales en los dispositivos. Probar a ojo la ida y vuelta (iPhone offline → Mac) como el 4 dic, y no tocar el nombre de la base (`salud-<userId>`) ni sus almacenes sin migración.
+
+### 5. Exportar / importar (adaptador de archivo)
+- **Qué:** la fase 3 de `sync.md`: JSON versionado, validación, vista previa («12 nuevos, 3 actualizados»), fecha del último respaldo.
+- **Entrada no confiable:** validar cada registro y limitar el tamaño.
+
+### 6. Migrar `escuela-formacion-politica` al kit
+- **Qué:** `scripts/build-sw.ts` → `generateServiceWorker({ navigation: 'static', hashed: ['/_build/'], exclude: [/^debug\.js$/] })`; `src/shared/offline/` → el kit. Se queda en Escuela `appliesOnArrival`, su UI (`UpdateNotice`, `OfflineSection`) y los textos.
+- **Por qué importa:** es el segundo consumidor y valida que la API no es solo de salud. Su `build-sw.ts` tiene el bug de `endsWith('index.html')`, ya corregido en el kit.
+- **Cuidado:** su SW actual y el del kit **no** son idénticos (prefijo, `VERSION`, `bypass`, Range). Comparar con sus pruebas (`scripts/sw.template.test.ts`) antes de borrar nada.
+
+### 7. Cómo se consume
+- Hoy `link:` por `bun link`: solo sirve si el build se hace en este equipo.
+- Si otra máquina o un CI construye, publicar en GitHub con tag, como `@enrique/ui` (`github:jmtov/ui#vX`), y poner `main` del kit en un remoto.
+- `src/build/` usa imports `.ts` para que Node cargue el plugin sin compilar: exige Node ≥ 22.18.
+
+### 8. Cifrado del archivo (opcional, al final)
+Web Crypto, AES-GCM con contraseña. Es lo más fácil de hacer mal: revisarlo con cuidado.
+
+## Fuera del kit, pero pendiente (en `salud/docs/planes.md`)
+- **iPhone de Migue:** perfil de la CA, confianza total y PWA reinstalada desde `https://salud.casita.lan`.
+- **`COOKIE_SECURE: "true"`**, `deploy.sh` a https y quitar el bloque `http://`, **cuando Migue ya use https**.
+- **Aviso de conexión** más pequeño y no permanente. Y decidir si 502/503/504 cuentan como «sin conexión».
+- **Pruebas con UTCP:** sin túnel SSH (con `NODE_EXTRA_CA_CERTS`) y servidor → dispositivo, con el caso de conflicto. Necesitan un token nuevo, que anula el anterior.
+- **Respaldar `~/homelab/caddy/data` en casita:** ahí vive la clave de la CA. Si se pierde, hay que reinstalar el perfil en todos los teléfonos.
 
 ## Sin verificar
-- El push de iOS con `extra` en el service worker y con una CA propia (aún no hay servicio de push).
+- El push de iOS con `extra` y con una CA propia (aún no hay servicio de push).
 - Varias pestañas abiertas al aplicar una versión.
 - Chrome y Firefox.
+
+## Cómo probar un cambio en el SW con la Mac y el iPhone
+1. Parar el `dev:web` de salud (el 4217 es de uno o del otro).
+2. `bun run build` y `bunx vite preview` en `apps/web`. En la Mac: `https://salud.casita.test`.
+3. Cada versión nueva: cambiar algo, reconstruir; la app abierta avisa al volver a primer plano, sin recargar.
+4. Al terminar, parar el preview y volver a `dev:web`: el service worker de limpieza retira el instalado.
+5. Para el iPhone o la Mac sobre casita: desplegar con `deploy.sh` desde la rama.
+
+## Reglas de trabajo en este proyecto
+- Antes de decir «hecho», `bun run check` y, si hay algo visual o del navegador, decir qué no se ha visto.
+- Romper el código a propósito para ver que cada prueba nueva puede fallar.
+- Sin commit ni push sin que Enrique lo pida. Nada en segundo plano sin avisar.
