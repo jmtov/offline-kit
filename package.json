@@ -1,0 +1,42 @@
+{
+  "name": "@enrique/offline-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./core": "./src/core/controller.ts",
+    "./core/types": "./src/core/types.ts",
+    "./solid": "./src/solid/createOffline.ts",
+    "./build": "./src/build/generate.ts",
+    "./vite": "./src/build/vite.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "check": "bun run lint && bun run typecheck && bun run test"
+  },
+  "peerDependencies": {
+    "solid-js": "^1.9.0",
+    "vite": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "solid-js": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.12",
+    "@types/bun": "^1.4.5",
+    "solid-js": "^1.9.3",
+    "typescript": "^5.6",
+    "vite": "^6"
+  }
+}
