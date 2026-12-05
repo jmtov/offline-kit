@@ -4,6 +4,7 @@ import { createStore } from 'solid-js/store';
 import { ask, readVersion } from '../core/ask';
 import { CHECK_TIMEOUT_MS } from '../core/constants';
 import { createOfflineController } from '../core/controller';
+import { ensurePersistence, type PersistState } from '../core/persist';
 import type { OfflineState } from '../core/types';
 import { createVersionLog } from '../core/versions';
 
@@ -32,7 +33,9 @@ export type OfflineOptions = {
  * - `apply()`: pasa a la versión nueva y **recarga la página**. Avisar antes a la persona.
  * - `versions()`: versiones vistas en este equipo con su fecha, de la más reciente a la más antigua.
  *
- * Además, `register()` busca versiones nuevas al volver a primer plano y al recuperar la red.
+ * - `persistence()`: si el almacenamiento quedó persistente (ver abajo).
+ *
+ * Además, `register()` pide almacenamiento persistente (una vez por equipo) y busca versiones nuevas al volver a primer plano y al recuperar la red.
  *
  * @example
  * const offline = createOffline();
@@ -51,12 +54,16 @@ export function createOffline(options: OfflineOptions = {}) {
     log ??= createVersionLog(localStorage, Date.now);
     return log;
   };
+  const [persistence, setPersistence] = createSignal<PersistState>('unknown');
   const [controller, setController] =
     createSignal<ReturnType<typeof createOfflineController>>();
 
   /** Registra el service worker y empieza a seguir la copia y las versiones nuevas. */
   function register() {
     if (!(options.enabled ?? import.meta.env.PROD)) return;
+    void ensurePersistence(navigator.storage, localStorage).then(
+      setPersistence,
+    );
     const next = createOfflineController({
       url: options.url,
       workers:
@@ -79,6 +86,12 @@ export function createOffline(options: OfflineOptions = {}) {
 
   return {
     state,
+    /**
+     * Si el navegador prometió no borrar los datos: `granted`, `denied` (iOS solo lo concede a
+     * una PWA instalada), `unsupported`, o `unknown` mientras se pregunta o sin `register()`.
+     * Se pide una sola vez por equipo, al registrar.
+     */
+    persistence,
     register,
     retry: () => controller()?.retry(),
     search: () => controller()?.search(),
