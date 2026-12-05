@@ -2,16 +2,17 @@
 
 Guía de adopción. Cómo funciona por dentro: [architecture.md](architecture.md).
 
-> **Estado:** ninguna app lo usa todavía. Las notas por app son lo que se vio leyendo el código, **por verificar** al adoptar cada una.
+> **Estado:** `musica` lo usa (sin probar aún en navegador ni iPhone); el resto no. Las notas por app son lo que se vio leyendo el código, **por verificar** al adoptar cada una.
 
 ## 1. Instalar
-Por ahora, un enlace local (mientras se organiza el código):
+Por ahora, un enlace local. Bun no acepta `link:<ruta>`: hay que registrar el kit y enlazarlo.
 
-```json
-"dependencies": { "@enrique/offline-kit": "link:../offline-kit" }
+```sh
+(cd ~/Code/Personal/offline-kit && bun link)   # una vez por equipo
+bun link @enrique/offline-kit                  # en la app; deja "link:@enrique/offline-kit" en package.json
 ```
 
-`bun install`. Ojo: un `link:` no existe en otra máquina; un `deploy.sh` que construya fuera de este equipo no lo encontraría.
+Un enlace no existe en otra máquina; un `deploy.sh` que construya fuera de este equipo no lo encontraría.
 
 ## 2. En el build
 **Vite (SPA):**
