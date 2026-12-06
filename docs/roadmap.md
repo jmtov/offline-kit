@@ -18,13 +18,14 @@ Estado al 4 dic 2026. Cómo funciona lo hecho: [architecture.md](architecture.md
 
 Cada paso termina con `bun run check` en el kit y en salud, y con lo que se vea en un navegador dicho como «sin probar» hasta que Enrique lo vea.
 
-### 1. `persist()` (chico)
+### 1. `persist()` (chico) — **hecho (`e9c5378`)**
 - **Qué:** `navigator.storage.persist()` contra el borrado de iOS tras ~7 días sin uso.
 - **Dónde:** `solid/createOffline.ts` al registrar, o una función aparte; decidir al empezar.
 - **Hecho cuando:** pide la persistencia una vez, guarda el resultado y lo expone en `state`. Con pruebas del lado puro (cuándo se pide, qué se hace si se niega).
 - **Cuidado:** iOS solo la concede a una PWA instalada. En Safari normal dirá que no.
 
-### 2. Leer el cliente de sync de salud y decidir qué se extrae
+### 2. Leer el cliente de sync de salud y decidir qué se extrae — **hecho (5 dic 2026)**
+Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas en salud (sin commit aún).
 - **Qué:** `salud/apps/web/src/entry/` entero: `entry.db.ts` (IndexedDB por usuario), `entry.store.ts` (guarda local, `pending`/`rejected`, bucle, estados), `sync.utils.ts` (`applySync`), y el servidor `syncEntries` en `entry.queries.ts`.
 - **Resultado:** una tabla «genérico / de salud» en `sync.md`, y cerradas las preguntas abiertas de ese documento (relojes, tombstones, validación, cursor del archivo).
 - **No** escribir código antes de tener esa tabla.

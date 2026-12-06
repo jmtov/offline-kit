@@ -1,13 +1,13 @@
 # Diseño de `sync`
 
-**Estado: propuesta sin implementar en el kit.** Para revisar antes de escribir código.
+**Estado (5 dic 2026): propuesta sin implementar en el kit.** Ya está leído el cliente de salud y cerradas las preguntas abiertas (ver «Qué es genérico» y «Decisiones»). Falta extraer.
 
 **Salud ya lo implementa a medida, y de ahí sale este diseño.** Servidor: `apps/server/src/entry/entry.queries.ts` (`syncEntries`) y `packages/domain/src/sync.types.ts`. Cliente web: `apps/web/src/entry/` (`entry.db.ts`: IndexedDB `salud-<userId>` con `record` y `meta`; `entry.store.ts`: guarda local primero, marca `pending`, bucle de sync, estado `idle | syncing | offline | error`; `sync.utils.ts`: `applySync`, que respeta lo más reciente y los rechazados). El kit **extrae** esa lógica y la generaliza, como se hizo con el offline desde Escuela; no la inventa de cero. *(Una versión anterior de este documento decía que el cliente aún no usaba `/sync`: era falso; se leyó mal una búsqueda.)*
 
 ## Para qué
 Que una app guarde datos de la persona en el equipo, siga funcionando sin red y, si la persona lo quiere, los envíe a un servidor o los mueva entre dispositivos con un archivo.
 
-**Fuera de alcance:** CRDT o fusión de campos; Background Sync (Safari/iOS no lo tiene: se sincroniza con la app abierta); sincronización automática con una carpeta de iCloud/Drive (una PWA no puede escribir ahí; Google Drive exigiría una app OAuth propia); archivos binarios; varios usuarios sobre el mismo dato; apps de control en vivo como `ha-pwa` (un comando encolado que se ejecuta horas después es peligroso).
+**Fuera de alcance:** CRDT o fusión de campos; Background Sync (Safari/iOS no lo tiene: se sincroniza con la app abierta); sincronización con una carpeta de iCloud/Drive del sistema de archivos (una PWA no puede escribir ahí). **Reabierto:** sync por la API de Google Drive/Dropbox como un `Remote` más, con cifrado (ver «Sin servidor»); archivos binarios; varios usuarios sobre el mismo dato; apps de control en vivo como `ha-pwa` (un comando encolado que se ejecuta horas después es peligroso).
 
 ## Capas
 1. **Memoria:** estado de interfaz (botones, navegación). No es del kit.
@@ -102,17 +102,51 @@ Mismas reglas que el remoto: importar = aplicar cambios de «otro dispositivo» 
 ## Privacidad
 Sin `remote`, **no sale nada del equipo**. Conectar un servidor o exportar es una acción de la persona, nunca por defecto.
 
-## Preguntas abiertas
-1. **Reloj:** ¿basta que el servidor acote `updatedAt`, o hace falta un contador lógico?
-2. **Tombstones:** ¿cuánto se guardan?
-3. **Validación:** ¿una función por colección (`validate`) o un esquema (Zod)? Propongo función: el kit no depende de Zod.
-4. **Adaptador Solid:** ¿lectura reactiva por colección (`createCollectionStore`)? Se define al implementar.
-5. **Cursor del archivo:** importar no tiene cursor; ¿se aplican siempre todos los registros y la política descarta los viejos? Propongo que sí (es barato en estos volúmenes).
+## Qué es genérico (leído de salud el 5 dic 2026)
+
+| Pieza | Dónde (salud) | Destino |
+|---|---|---|
+| IndexedDB: `record` + `meta`, escritura de registros y cursor en una transacción | `entry.db.ts` | **Kit.** Nombre de base y almacenes por parámetro. |
+| `LocalRecord {id, entry, pending, rejected}` | `entry.types.ts` | **Kit.** `pending` + `rejected` equivale a `synced \| pending \| rejected`. |
+| Bucle: una sync a la vez, repetir si piden otra en medio, lotes de `SYNC_MAX_CHANGES` | `entry.store.ts` | **Kit.** |
+| Estado `idle \| syncing \| offline \| error`, `lastSyncedAt`, contadores | `entry.store.ts` | **Kit.** |
+| `applySync` (LWW; no pisa lo pendiente más nuevo; un cambio hecho durante el envío sigue pendiente) | `sync.utils.ts` | **Kit.** |
+| `updatedAt` monótono (`Math.max(now, anterior + 1)`) y borrado como lápida | `entry.store.ts` | **Kit.** |
+| `createId`, `resolveMoment` (`recordedAt`, `day`) | `shared/` | **Salud.** |
+| Memos por tipo (`entries`, `habitEntries`, `symptomEntries`) | `entry.store.ts` | **Salud**, sobre la lista que da el kit. |
+| `Entry` y `entryError` (validación) | `packages/domain` | **Salud**; es el `validate` de la colección. |
+| `POST /entries/sync` con cookie y `api()` | `entry.route.ts`, `shared/api.ts` | **Salud**: el adaptador HTTP de `Remote`. |
+| 401 → `onUnauthorized` | `entry.store.ts` | **Se va** con las cuentas; en el kit es el estado `auth` del remoto. |
+| `syncEntries`, tablas SQL por tipo | servidor | **Salud/servidor.** Referencia de lo que hace un remoto. |
+
+**Hallazgos**
+- **Offline vs error:** el store usa `error instanceof TypeError` para decir «sin red». Un 502/503/504 (Caddy sin servidor) cuenta hoy como `error`. Fijado con una prueba; decidir si cuentan como `offline`.
+- **`rejected` no se reintenta nunca** y la app no lo muestra. Con la validación en el cliente casi desaparece; decidir qué hacer con los ya rechazados.
+- **Revisión global:** `syncEntries` usa `MAX(revision)` de toda la tabla, no por usuario. Un remoto nuevo debe llevarla por espacio.
+- **Atomicidad:** si un registro no se puede guardar, `write` lanza pero los anteriores quedan guardados. El cursor nunca queda por delante de los registros, que es lo que importa. (El comentario de `entry.db.ts` dice «ambos o ninguno»: es más fuerte que la realidad.)
+- **Pruebas:** `entry.db.test.ts` y `entry.store.test.ts` en salud fijan este comportamiento antes de mover nada. Necesitan `bun test --conditions browser` (Solid carga su build de servidor y los `createMemo` no se actualizan).
+
+## Decisiones (antes «preguntas abiertas»)
+1. **Reloj:** sin servidor que acote `updatedAt`, se confía en el reloj del dispositivo con `updatedAt` monótono por registro. Con una sola persona el riesgo es chico.
+2. **Tombstones:** no se purgan hasta que el tamaño lo pida. Purgar exige saber que todos los dispositivos los vieron, y sin servidor central no se sabe.
+3. **Validación:** una función por colección (`validate`); el kit no depende de Zod. `entryError` de salud ya sirve en cliente y servidor.
+4. **Adaptador Solid:** el kit expone la lista y el estado como señales; los memos por tipo son de cada app.
+5. **Cursor del archivo:** al importar se aplican todos los registros y LWW descarta los viejos; son pocos.
+
+## Sin servidor: cifrado y transportes (5 dic 2026)
+Meta de salud: usar la app sin cuentas ni servidor y sincronizar entre los dispositivos de una persona. Detalle y orden en `salud/docs/planes.md`. Para el kit:
+- **Sync asíncrono** (no hace falta tener los dos dispositivos abiertos a la vez) exige algo que guarde los cambios en medio: un relay o la nube de la persona. WebRTC directo queda descartado.
+- **Un `Remote` más:** la nube de la persona (Google Drive `appDataFolder` o Dropbox), con un archivo de log por dispositivo para no escribir el mismo archivo desde dos lados. Costo cero para quien publica la app. Un relay tonto (Cloudflare Worker + DO) queda como segundo transporte, solo si hay razón para pagarlo.
+- **Cifrado extremo a extremo:** clave de 32 bytes por espacio en el QR o fragmento del enlace; WebCrypto (HKDF + AES-GCM), sin librerías. Va **antes** del transporte: el remoto solo ve cifrado. Es lo más fácil de hacer mal: revisarlo con cuidado.
+- **Sin CRDT:** sigue LWW por registro; un CRDT no aporta con una sola persona.
+- **Riesgos:** quien tiene la clave puede leer y escribir como cualquiera; rotar la clave no revoca; perder la clave es perder los datos (hace falta frase de recuperación); un dispositivo con bug puede propagar basura (guardar versiones restaurables). Sin verificar: la verificación OAuth de Google para `drive.appdata` y los límites de Dropbox.
 
 ## Fases
+0. **Hecho:** `persist()` (`core/persist.ts`) y pruebas de `entry.db`/`entry.store` en salud.
 1. Store local + estados por registro (sin remoto).
-2. Extraer de `salud/apps/web/src/entry/` lo genérico (IndexedDB, estado por registro, bucle de sync, `applySync`) y que salud pase a usar el kit. Antes: leer ese código completo y decidir qué es genérico y qué es de salud.
+2. Salud pasa a usar el kit para el store (sin cambiar comportamiento; las pruebas de arriba son la red de seguridad).
 3. Adaptador de archivo: exportar/importar, con validación y vista previa.
-4. Cifrado del archivo.
+4. Cifrado (primero del archivo, luego del espacio) y frase de recuperación.
+5. `Remote` de Drive/Dropbox, con cifrado.
 
 Cada fase se prueba con un IndexedDB y una red simulados; lo que se vea en un navegador o en el iPhone se declara aparte como «sin probar» hasta que Enrique lo vea.
