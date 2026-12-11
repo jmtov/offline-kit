@@ -7,18 +7,20 @@
     "./core": "./src/core/controller.ts",
     "./core/types": "./src/core/types.ts",
     "./solid": "./src/solid/createOffline.ts",
-    "./build": "./src/build/generate.ts",
-    "./vite": "./src/build/vite.ts"
+    "./build": "./dist/build/generate.js",
+    "./vite": "./dist/build/vite.js"
   },
   "files": [
-    "src"
+    "src",
+    "dist"
   ],
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "check": "bun run lint && bun run typecheck && bun run test"
+    "check": "bun run lint && bun run typecheck && bun run test",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/build/sw.template.js src/build/sw.kill.js dist/build/"
   },
   "peerDependencies": {
     "solid-js": "^1.9.0",
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.12",
     "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.12",
     "solid-js": "^1.9.3",
     "typescript": "^5.6",
     "vite": "^6"

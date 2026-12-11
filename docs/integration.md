@@ -5,7 +5,9 @@ Guía de adopción. Cómo funciona por dentro: [architecture.md](architecture.md
 > **Estado:** `musica` lo usa (sin probar aún en navegador ni iPhone); el resto no. Las notas por app son lo que se vio leyendo el código, **por verificar** al adoptar cada una.
 
 ## 1. Instalar
-Por ahora, un enlace local. Bun no acepta `link:<ruta>`: hay que registrar el kit y enlazarlo.
+Desde GitHub (repo privado; necesita tu SSH): `"@enrique/offline-kit": "github:jmtov/offline-kit#v0.1.1"`. Con npm, en una app con `allowImportingTsExtensions` si el typecheck recorre `src/core`.
+
+Para desarrollar el kit junto a una app, un enlace local. Bun no acepta `link:<ruta>`: hay que registrar el kit y enlazarlo.
 
 ```sh
 (cd ~/Code/Personal/offline-kit && bun link)   # una vez por equipo
