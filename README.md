@@ -38,6 +38,6 @@ offline.register();
 
 ## Desarrollo
 
-`bun run check` (lint, typecheck y pruebas).
+`bun run check` (lint, typecheck y pruebas). Instalar: [docs/integration.md](docs/integration.md#1-instalar).
 
 `dist/` **se versiona**: Node no ejecuta `.ts` dentro de `node_modules`, así que `./vite` y `./build` salen compilados (`bun run build`). Tras tocar `src/build/`, volver a construir y subir `dist/` en el mismo commit. `core` y `solid` se consumen como `.ts` (los transforma Vite).

@@ -1,12 +1,13 @@
 # Plan para retomar
 
-Estado al 4 dic 2026. Cómo funciona lo hecho: [architecture.md](architecture.md). Diseño del guardado local y la sincronización: [sync.md](sync.md). Cómo adoptarlo: [integration.md](integration.md).
+Estado al 11 dic 2026 (colaboradocs y paso 7 al final). Cómo funciona lo hecho: [architecture.md](architecture.md). Diseño del guardado local y la sincronización: [sync.md](sync.md). Cómo adoptarlo: [integration.md](integration.md).
 
 ## Dónde quedó todo
 
 | Qué | Estado |
 |---|---|
-| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`, 2 commits, sin remoto. `bun run check`: 52 pruebas. |
+| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`, remoto privado `github.com/jmtov/offline-kit`, tag `v0.1.1`. `bun run check`: 59 pruebas. |
+| `colaboradocs` (`~/Code/Personal/colaboradocs`) | Rama `offline-kit`, **sin push ni PR**. Usa el kit por `github:jmtov/offline-kit#v0.1.1` (segundo consumidor real, instalado desde GitHub). Probado en `vite preview`; iPhone pendiente. |
 | `salud` (`~/Code/Personal/salud`) | Rama `offline-kit` (sale de `symptoms`), 6 commits, **sin merge**. Usa el kit por `link:@enrique/offline-kit` (`bun link` global). |
 | Desplegado en casita | Salud con el kit, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy` desde la rama; exige árbol limpio. |
 | https en casita | Caddy con `tls internal` (CA propia, `Caddy Local Authority - 2026 ECC Root`). Perfil instalado en la Mac y en el iPhone de Enrique. El bloque `http://salud.casita.lan` sigue, a propósito. |
@@ -47,10 +48,10 @@ Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas 
 - **Por qué importa:** es el segundo consumidor y valida que la API no es solo de salud. Su `build-sw.ts` tiene el bug de `endsWith('index.html')`, ya corregido en el kit.
 - **Cuidado:** su SW actual y el del kit **no** son idénticos (prefijo, `VERSION`, `bypass`, Range). Comparar con sus pruebas (`scripts/sw.template.test.ts`) antes de borrar nada.
 
-### 7. Cómo se consume
-- Hoy `link:` por `bun link`: solo sirve si el build se hace en este equipo.
-- Si otra máquina o un CI construye, publicar en GitHub con tag, como `@enrique/ui` (`github:jmtov/ui#vX`), y poner `main` del kit en un remoto.
-- `src/build/` usa imports `.ts` para que Node cargue el plugin sin compilar: exige Node ≥ 22.18.
+### 7. Cómo se consume — **hecho (11 dic 2026)**
+- Repo privado `jmtov/offline-kit` con tags (`v0.1.0`, `v0.1.1`); se instala con `github:jmtov/offline-kit#vX`. Sirve en esta Mac (SSH); **un CI sin credenciales no lo bajaría**: si hace falta, un token de solo lectura o volver el repo público.
+- Lo que se aprendió: Node no ejecuta `.ts` dentro de `node_modules`, así que `./vite` y `./build` se compilan a `dist/` (versionado, con `.d.ts`). Con `bun link` esto no se veía.
+- Pendiente: un chequeo de que `dist/` esté al día con `src/build/` (hoy depende de acordarse de `bun run build`).
 
 ### 8. Cifrado del archivo (opcional, al final)
 Web Crypto, AES-GCM con contraseña. Es lo más fácil de hacer mal: revisarlo con cuidado.

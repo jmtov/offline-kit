@@ -2,10 +2,18 @@
 
 Guía de adopción. Cómo funciona por dentro: [architecture.md](architecture.md).
 
-> **Estado:** `musica` lo usa (sin probar aún en navegador ni iPhone); el resto no. Las notas por app son lo que se vio leyendo el código, **por verificar** al adoptar cada una.
+> **Estado:** `salud` lo usa y está probado a ojo (Safari e iPhone). `colaboradocs` (`apps/web`, rama `offline-kit`) lo usa desde GitHub: probado en `vite preview`, iPhone pendiente. `musica` lo usa sin probar en navegador ni iPhone; el resto no. Las notas por app son lo que se vio leyendo el código, **por verificar** al adoptar cada una.
 
 ## 1. Instalar
-Desde GitHub (repo privado; necesita tu SSH): `"@enrique/offline-kit": "github:jmtov/offline-kit#v0.1.1"`. Con npm, en una app con `allowImportingTsExtensions` si el typecheck recorre `src/core`.
+Desde GitHub, con tag (repo privado: se baja por tu SSH, así que sirve en tu Mac pero no en un CI sin credenciales):
+
+```sh
+npm install "@enrique/offline-kit@github:jmtov/offline-kit#v0.1.1"   # o bun add
+```
+
+Dos cosas que importan al instalarlo así:
+- **`dist/` va versionado.** Node no ejecuta `.ts` dentro de `node_modules` (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`), y `vite.config.ts` carga el plugin con Node. Por eso `./vite` y `./build` salen compilados. `core` y `solid` se quedan en `.ts`: los transforma Vite. Al cambiar `src/build/`, `bun run build` y subir `dist/` en el mismo commit; luego, tag nuevo.
+- **Con npm, el lock fija un commit.** Al subir de tag, `npm install --workspace=<app> "@enrique/offline-kit@github:jmtov/offline-kit#vX"` (editar solo `package.json` no basta: el lock se queda con el commit anterior).
 
 Para desarrollar el kit junto a una app, un enlace local. Bun no acepta `link:<ruta>`: hay que registrar el kit y enlazarlo.
 
@@ -14,7 +22,7 @@ Para desarrollar el kit junto a una app, un enlace local. Bun no acepta `link:<r
 bun link @enrique/offline-kit                  # en la app; deja "link:@enrique/offline-kit" en package.json
 ```
 
-Un enlace no existe en otra máquina; un `deploy.sh` que construya fuera de este equipo no lo encontraría.
+Un enlace no existe en otra máquina; un `deploy.sh` que construya fuera de este equipo no lo encontraría. Con el enlace, `dist/` no se nota (el kit vive fuera de `node_modules`); probar también con la instalación desde GitHub antes de dar algo por bueno.
 
 ## 2. En el build
 **Vite (SPA):**
@@ -33,7 +41,11 @@ export default defineConfig({
 
 **SolidStart/Nitro (páginas pre-renderizadas):** tras `vite build`, un script que llame a `generateServiceWorker({ root: '.output/public', prefix, navigation: 'static', hashed: ['/_build/'] })`.
 
-Las opciones están documentadas en el JSDoc de `ServiceWorkerOptions`.
+Las opciones están documentadas en el JSDoc de `ServiceWorkerOptions`. Dos trampas:
+- `exclude` compara contra la ruta **relativa a `root`, sin barra inicial**: `/^documentos\//`, no `/^\/documentos\//`.
+- `hashed` debe cubrir la carpeta de chunks de Vite (`/assets/`): sin eso, una versión vieja que carga un chunk perezoso (un editor, por ejemplo) pide un archivo que ya no existe.
+
+Conviene dejar las opciones en una constante propia y probarla con `generateServiceWorker` sobre una carpeta temporal (ver `colaboradocs/apps/web/pwa/offline.options.test.ts`).
 
 ## 3. En la app
 ```ts
@@ -71,6 +83,13 @@ Las pruebas del kit usan un caché y una red simulados. **No prueban un navegado
 5. Repetir en el iPhone, con la PWA instalada. Es el caso más delicado.
 
 ## Notas por app (por verificar)
+
+### colaboradocs (`apps/web`) — hecho
+- SPA con API en `/api/` → `navigation: 'spa'`, `bypass: ['/api/']`, `hashed: ['/assets/']`.
+- `/documentos/` se sirve sin PIN y es de cada nodo (`NODE_DIR`): `exclude: [/^documentos\//]`.
+- Reemplazó un service worker mínimo sin caché, que hacía `skipWaiting` y `claim`. Con el kit, una versión nueva espera a «Actualizar»: la app puso su `UpdateNotice`.
+- Sin red, el shell abre pero los datos no (el kit no los guarda): cada lista muestra su propio estado («Sin conexión», «No se pudo cargar»). Los datos offline son el tema de [sync.md](sync.md).
+- Por verificar en el despliegue real: que `sw.js` e `index.html` salgan con `no-cache` desde Cloudflare Workers Assets, y la PWA instalada en iPhone.
 
 ### ha-pwa
 - SPA, shell estático; datos en vivo por WebSocket → `navigation: 'spa'`. Los datos no se guardan.
