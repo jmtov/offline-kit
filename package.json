@@ -1,12 +1,13 @@
 {
   "name": "@enrique/offline-kit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "exports": {
     "./core": "./src/core/controller.ts",
     "./core/types": "./src/core/types.ts",
     "./cache": "./src/core/cache/index.ts",
+    "./outbox": "./src/core/outbox/index.ts",
     "./solid": "./src/solid/createOffline.ts",
     "./build": "./dist/build/generate.js",
     "./vite": "./dist/build/vite.js"

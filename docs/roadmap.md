@@ -37,7 +37,11 @@ Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas 
 
 ### 3b. `cache` (leer sin red datos de un API) — **hecho (11 dic 2026, `v0.2.0`)**
 - **Qué:** `@enrique/offline-kit/cache` (`SnapshotStore`, `readThrough`, `scopedKey`), de `colaboradocs`. Ver [cache.md](cache.md). No es parte de `sync`: es para datos compartidos del servidor.
-- **Falta:** que `colaboradocs` lo consuma por el tag (hoy por symlink hasta el push). Después, `outbox` (cola de escrituras con rechazos y conflictos) para la fase 2 de `colaboradocs`.
+- **Falta:** nada (`colaboradocs` ya lo consume por el tag `v0.2.0`).
+
+### 3c. `outbox` (escribir sin red datos de un API) — **escrito (12 dic 2026, `v0.3.0`, sin tag ni commit)**
+- **Qué:** `@enrique/offline-kit/outbox`: cola persistente de operaciones, en orden, con estados `pending | sending | rejected | conflict`. Ver [outbox.md](outbox.md). Para la fase 2 de `colaboradocs`.
+- **Falta:** que `colaboradocs` lo consuma (servidor con versión y 409, idempotencia por id de cliente, bandeja «No se pudo sincronizar»).
 
 ### 4. Salud pasa a usar el kit para sync
 - **Qué:** reemplazar `entry.db.ts`/`entry.store.ts` por el kit, **sin cambiar comportamiento**. La única prueba de sync del cliente de salud es `sync.utils.test.ts` (`applySync`); `entry.store.ts` y `entry.db.ts` no tienen pruebas, así que **antes de moverlos hay que escribirlas** para fijar el comportamiento actual. Con eso, las pruebas siguen pasando solo con cambios de imports.

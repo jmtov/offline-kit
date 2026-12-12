@@ -16,6 +16,7 @@ Cubre la app (shell), **no** los datos de una API. Guardar datos locales y sincr
 | `@enrique/offline-kit/build` | `generateServiceWorker({ root, … })` para builds que no son Vite (SolidStart/Nitro). |
 | `@enrique/offline-kit/core` | Controller sin framework ni DOM (`createOfflineController`). |
 | `@enrique/offline-kit/solid` | `createOffline()` → `{ state, register, retry, search, apply }`. |
+| `@enrique/offline-kit/outbox` | Cola de escrituras para trabajar sin red: `createOutbox`, `createIndexedDbOutboxStore`, `createMemoryOutboxStore`. Envía en orden, deja a la vista lo rechazado o en conflicto. Ver [docs/outbox.md](docs/outbox.md). |
 | `@enrique/offline-kit/cache` | Copias locales de lo que devuelve un API, para leerlo sin red: `createIndexedDbSnapshotStore`, `createMemorySnapshotStore`, `readThrough`, `scopedKey`. Ver [docs/cache.md](docs/cache.md). |
 
 La UI (aviso de versión, marca de «descargado») la pone cada app. Las opciones del service worker están en el JSDoc de `ServiceWorkerOptions`.

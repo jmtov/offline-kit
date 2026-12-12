@@ -7,7 +7,7 @@
 ## Para qué
 Que una app guarde datos de la persona en el equipo, siga funcionando sin red y, si la persona lo quiere, los envíe a un servidor o los mueva entre dispositivos con un archivo.
 
-**Datos del servidor, compartidos entre personas** (el caso de `colaboradocs`): no son `sync`. Ver [cache.md](cache.md) (leer sin red) y, más adelante, una cola de escrituras aparte (`outbox`).
+**Datos del servidor, compartidos entre personas** (el caso de `colaboradocs`): no son `sync`. Ver [cache.md](cache.md) (leer sin red) y [outbox.md](outbox.md) (escribir sin red).
 
 **Fuera de alcance:** CRDT o fusión de campos; Background Sync (Safari/iOS no lo tiene: se sincroniza con la app abierta); sincronización con una carpeta de iCloud/Drive del sistema de archivos (una PWA no puede escribir ahí). **Reabierto:** sync por la API de Google Drive/Dropbox como un `Remote` más, con cifrado (ver «Sin servidor»); archivos binarios; varios usuarios sobre el mismo dato; apps de control en vivo como `ha-pwa` (un comando encolado que se ejecuta horas después es peligroso).
 
