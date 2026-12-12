@@ -35,6 +35,10 @@ Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas 
 - **Qué:** `createCollection` con IndexedDB, estado por registro (`synced | pending | rejected`), reintento y `remote` opcional; sin exportar todavía.
 - **Hecho cuando:** pruebas con una IndexedDB y una red simuladas, rompiendo cada pieza a propósito para ver que fallan.
 
+### 3b. `cache` (leer sin red datos de un API) — **hecho (11 dic 2026, `v0.2.0`)**
+- **Qué:** `@enrique/offline-kit/cache` (`SnapshotStore`, `readThrough`, `scopedKey`), de `colaboradocs`. Ver [cache.md](cache.md). No es parte de `sync`: es para datos compartidos del servidor.
+- **Falta:** que `colaboradocs` lo consuma por el tag (hoy por symlink hasta el push). Después, `outbox` (cola de escrituras con rechazos y conflictos) para la fase 2 de `colaboradocs`.
+
 ### 4. Salud pasa a usar el kit para sync
 - **Qué:** reemplazar `entry.db.ts`/`entry.store.ts` por el kit, **sin cambiar comportamiento**. La única prueba de sync del cliente de salud es `sync.utils.test.ts` (`applySync`); `entry.store.ts` y `entry.db.ts` no tienen pruebas, así que **antes de moverlos hay que escribirlas** para fijar el comportamiento actual. Con eso, las pruebas siguen pasando solo con cambios de imports.
 - **Riesgo:** hay datos reales en los dispositivos. Probar a ojo la ida y vuelta (iPhone offline → Mac) como el 4 dic, y no tocar el nombre de la base (`salud-<userId>`) ni sus almacenes sin migración.

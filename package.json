@@ -1,11 +1,12 @@
 {
   "name": "@enrique/offline-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "exports": {
     "./core": "./src/core/controller.ts",
     "./core/types": "./src/core/types.ts",
+    "./cache": "./src/core/cache/index.ts",
     "./solid": "./src/solid/createOffline.ts",
     "./build": "./dist/build/generate.js",
     "./vite": "./dist/build/vite.js"
@@ -38,6 +39,7 @@
     "@biomejs/biome": "2.5.12",
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.12",
+    "fake-indexeddb": "^6.2.9",
     "solid-js": "^1.9.3",
     "typescript": "^5.6",
     "vite": "^6"
