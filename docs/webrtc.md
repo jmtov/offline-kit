@@ -1,6 +1,6 @@
 # Sync directo entre dispositivos (WebRTC con QR)
 
-**Estado (15 dic 2026): diseño, sin código.** Decidido en [sync.md](sync.md#sin-servidor-decisión-del-15-dic-2026): que nadie tenga que crear una cuenta ni depender de un servidor. Este documento es el punto de partida para retomarlo.
+**Estado (15 dic 2026): diseño decidido; piezas 1 a 4 hechas en `offline-kit` (protocolo, sesión, conexión, emparejado); falta la UI en salud.** Decidido en [sync.md](sync.md#sin-servidor-decisión-del-15-dic-2026): que nadie tenga que crear una cuenta ni depender de un servidor. Este documento es el punto de partida para retomarlo.
 
 ## Qué se quiere
 Que el celular y la compu de una persona se pongan al día entre sí, **sin servidor, sin cuenta y sin nube**. Los dos dispositivos tienen que estar abiertos a la vez (Safari no corre en segundo plano). Es un «Sincronizar con otro dispositivo» que se hace de vez en cuando; el archivo (exportar/importar) sigue siendo el respaldo y la opción asíncrona.
@@ -21,19 +21,46 @@ Con la colección actual no hace falta tocar nada: se usa `all()` y `merge()`.
 Por qué un resumen y no un cursor: un cursor por dispositivo (última fecha enviada) pierde registros cuando uno llega de un tercer dispositivo con `updatedAt` viejo. El resumen es idempotente (repetirlo no hace daño) y con pocos miles de registros es barato.
 
 ## Piezas (de dentro hacia afuera, cada una con sus pruebas)
-1. **Protocolo puro** (`src/core/sync/peer/`): mensajes (`hello`, `digest`, `records`, `done`), `diffAgainst(digest, mine)`, validación de lo recibido (**entrada no confiable**: cada registro por `validate`, tamaño máximo, versión del protocolo). Se prueba con dos colecciones y un canal falso en memoria.
-2. **Sesión** (`createPeerSync`): corre el protocolo sobre un canal (`send`/`onMessage`/`close`), con tiempos de espera y cancelación. Mismo canal falso.
-3. **Conexión** (`RTCPeerConnection`): crear oferta, aceptar oferta y devolver respuesta, aceptar respuesta; esperar a que terminen de reunirse las direcciones (sin «trickle», porque no hay canal para mandarlas después); fijar la huella. Con una fábrica inyectable. **Bun no tiene WebRTC**: esto solo se prueba en navegadores.
-4. **Emparejar** (QR): codificar la oferta y la respuesta en algo que quepa en un QR (SDP recortado + compresión con `CompressionStream` + base64url) y mostrarlo/leerlo.
+1. **Protocolo puro — hecho** (`src/core/sync/peer/`, exportado desde `@enrique/offline-kit/sync`): `digestOf`, `diffAgainst`, `encodeMessage`/`parseMessage`, `helloOf`/`checkHello`. El resumen viaja como pares `[id, updatedAt]` y se lee a un `Map` (un id `__proto__` no toca nada). Un registro inválido se tira y se cuenta; un mensaje mal formado se rechaza entero. Mensajes (`hello`, `digest`, `records`, `done`), `diffAgainst(digest, mine)`, validación de lo recibido (**entrada no confiable**: cada registro por `validate`, tamaño máximo, versión del protocolo). Se prueba con dos colecciones y un canal falso en memoria.
+2. **Sesión — hecha** (`runPeerSync`, mismo paquete): los dos lados corren lo mismo sobre un `PeerChannel` (`send`/`onMessage`/`onClose`); no hay cliente y servidor. Resumen y registros van en trozos (`chunkChars`, 60 000 por omisión) con `last` para marcar el final. Tiempo de espera por inactividad (15 s), cancelación con `AbortSignal`, nunca lanza: devuelve `{ ok, received, invalid, sent, theirReceived }` o un error (`timeout`, `closed`, `cancelled`, `other-app`, `failed`…). No cierra el canal. **Contrato del canal:** lo que llega antes del primer `onMessage` se guarda y se entrega al registrarlo (el otro lado puede arrancar antes). Probada con un canal falso en memoria (`channel.testing.ts`). Límite conocido: si un lado falla, el otro no recibe aviso y espera su `timeout`.
+3. **Conexión — hecha** (`createOfferer`/`createAnswerer`, `connection.ts`): crea la oferta o la respuesta con las direcciones ya reunidas (sin «trickle»; si no terminan en 6 s sigue con las que haya) y devuelve un `PeerLink` (`PeerChannel` + `close`). Fábrica de `RTCPeerConnection` inyectable (en pruebas, `rtc.testing.ts`). **Autenticación:** toda descripción recibida debe traer exactamente una huella `sha-256` (`sdpFingerprint`); el navegador exige que el otro lado presente ese certificado. Quien ofrece corre el tiempo (30 s) desde que acepta la respuesta; quien responde espera sin prisa (hay una persona de por medio) y arma el tiempo cuando la conexión pasa a `connecting`. Cierra la conexión en cualquier error. **Solo probada con un RTC falso:** lo real se vio a mano con el prototipo.
+4. **Emparejado — hecho** (`encodePairing`/`decodePairing`, `createAnswerRelay`): el texto es `v1.<o|a>.<z|r>.<base64url>` (~650 caracteres, cabe en un QR). Se lee dentro de un enlace o un mensaje. Descompresión con tope (bomba de compresión), versión, huella. `pairingKind` dice si es oferta o respuesta sin descifrar. El relevo (`BroadcastChannel`) pasa un texto opaco entre pestañas del mismo navegador. **Solo `Pegar`/`Copiar` sirve en la PWA** (ver «Lo que mostró la PWA»).
 5. **UI en salud**: Ajustes → «Sincronizar con otro dispositivo», con los dos papeles (quien ofrece y quien responde), el estado de la conexión y el resultado («Recibiste 3, enviaste 5»).
 
+## Flujo de emparejado (decidido el 15 dic 2026)
+**Simétrico:** cualquiera de los dos dispositivos (iPhone o Mac) puede ofrecer; el papel es de la sesión, no del dispositivo. Los dos tienen «Ofrecer» y «Responder».
+
+**El enlace es el canal base; el QR es un extra.**
+1. A: «Sincronizar» → la oferta ya está generada (se genera al abrir la pantalla, no al pulsar) → hoja de compartir del sistema (AirDrop, Mensajes, Portapapeles universal) o QR del enlace: `https://…/#/emparejar/<oferta>`.
+2. B: abre el enlace (o escanea el QR con la cámara del sistema) → la app arranca como respondedor y genera la respuesta sin botón.
+3. B: «Enviar respuesta» → hoja de compartir hacia A.
+4. A: abre el enlace de respuesta → conecta y sincroniza solo.
+
+Mínimo posible sin servidor: dos envíos, ida y vuelta (~4 toques).
+
+- **Paso 4:** el enlace abre una pestaña nueva y la conexión de A vive en la original. La pestaña nueva le pasa la respuesta por `BroadcastChannel` y se cierra. Si A es la PWA instalada y el enlace abre Safari, son contextos distintos y no se comunican: respaldo «Pegar respuesta». **Sin probar en dispositivos reales.**
+- **Sin lector de QR en la app:** Safari no tiene `BarcodeDetector`, y un decodificador JS (`jsQR`) costaría peso y permiso de cámara. La Mac no necesita escanear: recibe el enlace. Un QR en imagen (AirDrop, captura) lo lee Live Text del sistema, sin probar en la Mac. Si no alcanza, después: área para soltar la imagen con `jsQR` cargado con `import()`.
+
+## Prototipo en dispositivos reales (15–16 dic 2026)
+Página desechable en `salud.casita.test` (ya borrada), iPhone y Mac en la misma WiFi, sin STUN, sin «trickle»:
+- **Conecta en los dos sentidos** (Mac ofrece / iPhone ofrece). Estado `connected`, canal `open`, mensajes de ida y vuelta.
+- **Un solo candidato por lado:** `host udp <uuid>.local` (mDNS). Los dos navegadores lo resuelven; no hubo que activar STUN. No se vio permiso de «Red local» (no se anotó si apareció).
+- **Tamaño:** el enlace de oferta o respuesta mide ~650 caracteres (JSON 648, comprimido+base64url ~603). Cabe en un QR cómodo (~1000–1500). Comprimir ahorra poco; ayuda frente al base64 sin comprimir (~864).
+- **Abrir el enlace de oferta responde solo** (paso 2 del flujo), sin tocar nada.
+- **Hoja de compartir** del iPhone funciona (`navigator.share`).
+- **Sin probar:** el paso 4 automático por `BroadcastChannel` (en las pruebas se pegó a mano), la PWA instalada frente a Safari, el permiso de «Red local», redes distintas (STUN).
+- **Lección de UI:** una pantalla con los dos papeles y botones como «Aceptar respuesta pegada» confundió a quien la usó. Con un asistente (un papel por pantalla, un paso a la vez, «Copiar»/«Compartir» y «Conectar» solo donde corresponde) conectó a la primera. La UI real sigue ese esquema; pegar es el respaldo, no el camino.
+
+## Lo que mostró la PWA (16 dic 2026)
+- **Pegar** (`navigator.clipboard.readText`) funciona en el iPhone. Es la acción principal.
+- **Compartir** (`navigator.share`) abre Safari: no sirve para llegar a la PWA. Se quita del flujo.
+- Un enlace nunca abre la PWA instalada; solo sirve entre pestañas de Safari.
+
 ## Decisiones abiertas
-- **El QR.** Hay que dibujarlo (una librería de QR o código propio) y leerlo. **Safari no tiene `BarcodeDetector`**, así que leer un QR dentro de la app necesita un decodificador en JS (p. ej. `jsQR`) y permiso de cámara. Alternativa que evita el lector en un lado: la oferta va en un **enlace** (`https://…/#/emparejar/<oferta>`); el otro dispositivo lo abre con la cámara del sistema o lo recibe por AirDrop/Mensajes, y la respuesta vuelve como texto o QR. Hay que decidir el flujo mínimo: ¿un solo QR más un código corto? ¿copiar y pegar?
-- **Tamaño.** Una oferta sin «trickle» con las direcciones locales pesa ~1–2 KB comprimida. Un QR de esa densidad se lee mal en una pantalla pequeña; ver si se recorta (solo direcciones IPv4 locales, sin codecs de audio y video) o si va en varios cuadros.
-- **Red local en iOS.** Safari oculta las IP locales detrás de nombres `.local` (mDNS). Probar con dispositivos reales si conecta en la misma WiFi y si pide el permiso de «Red local».
+- **Tamaño.** Una oferta sin «trickle» con las direcciones locales pesa ~1–2 KB comprimida. Un QR de esa densidad se lee mal en una pantalla pequeña; ver si se recorta (solo direcciones IPv4 locales, sin codecs de audio y video). El enlace no tiene ese problema; el QR sí.
 - **STUN.** ¿Se activa uno público (reveló la IP a un tercero, sin datos) para redes distintas, y se deja alojar uno propio en casita? Por omisión, apagado.
 - **Emparejado recordado.** ¿Se guarda la huella para reconectar sin QR? Sin servidor de señalización, igual hace falta intercambiar la oferta cada vez: guardar solo ahorraría la verificación.
-- **Qué se sincroniza.** Hoy una colección (`entries`); el protocolo manda el nombre de cada una.
+- **Mensajes grandes.** Un `RTCDataChannel` limita el tamaño de un mensaje (~256 KB en Safari). Resuelto en la sesión con trozos; falta confirmar el límite real en dispositivos.
 
 ## Riesgos
 - **Reloj:** gana el `updatedAt` más reciente; un dispositivo con la hora mal puede pisar lo bueno. Es el riesgo de siempre del último-gana y aquí no hay servidor que lo acote.

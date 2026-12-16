@@ -6,7 +6,7 @@ Estado al 15 dic 2026 (pasos 3, 4 y 5 hechos; WebRTC es lo siguiente). Cómo fun
 
 | Qué | Estado |
 |---|---|
-| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`, remoto privado `github.com/jmtov/offline-kit`, tag **`v0.5.0`** (sync, disparadores, adaptador de Solid, exportar/importar). `bun run check`: 220 pruebas. |
+| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`, remoto privado `github.com/jmtov/offline-kit`, tag **`v0.6.0`** (sync, disparadores, adaptador de Solid, exportar/importar, sync directo entre dispositivos por WebRTC: protocolo, sesión, conexión y emparejado). `bun run check`: 300 pruebas. |
 | `colaboradocs` (`~/Code/Personal/colaboradocs`) | Rama `offline-kit`, **sin push ni PR**. Usa el kit por `github:jmtov/offline-kit#v0.1.1` (segundo consumidor real, instalado desde GitHub). Probado en `vite preview`; iPhone pendiente. |
 | `salud` (`~/Code/Personal/salud`) | `main`. Usa el kit por `git+ssh://git@github.com/jmtov/offline-kit.git#v0.5.0` (con `github:` bun da 404: repo privado). Si `bun install` dice «no commit matching», traer los tags a la caché: `git -C ~/.bun/install/cache/87eb634f9234d964.git fetch --tags origin`. |
 | Desplegado en casita | **15 dic 2026:** salud con sync sobre el kit `v0.5.0` y Ajustes → Respaldo, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy`; exige árbol limpio. |
