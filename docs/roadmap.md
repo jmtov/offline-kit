@@ -31,8 +31,9 @@ Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas 
 - **Resultado:** una tabla «genérico / de salud» en `sync.md`, y cerradas las preguntas abiertas de ese documento (relojes, tombstones, validación, cursor del archivo).
 - **No** escribir código antes de tener esa tabla.
 
-### 3. Extraer `sync`, fase 1: store local + estados por registro
-- **Qué:** `createCollection` con IndexedDB, estado por registro (`synced | pending | rejected`), reintento y `remote` opcional; sin exportar todavía.
+### 3. Extraer `sync`, fase 1: store local + estados por registro — **hecho (15 dic 2026, sin tag ni commit)**
+- **Qué:** `createCollection` con IndexedDB, estado por registro (`synced | pending | rejected`), reintento y `remote` opcional; sin exportar todavía. Está en `src/core/sync/`; guía de elección en [piezas.md](piezas.md).
+- **Hecho también:** disparadores con espera creciente (`syncOnTriggers`) y adaptador de Solid (`createSyncCollection`, `./solid/sync`).
 - **Hecho cuando:** pruebas con una IndexedDB y una red simuladas, rompiendo cada pieza a propósito para ver que fallan.
 
 ### 3b. `cache` (leer sin red datos de un API) — **hecho (11 dic 2026, `v0.2.0`)**

@@ -1,6 +1,6 @@
 {
   "name": "@enrique/offline-kit",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -8,7 +8,9 @@
     "./core/types": "./src/core/types.ts",
     "./cache": "./src/core/cache/index.ts",
     "./outbox": "./src/core/outbox/index.ts",
+    "./sync": "./src/core/sync/index.ts",
     "./solid": "./src/solid/createOffline.ts",
+    "./solid/sync": "./src/solid/createSyncCollection.ts",
     "./build": "./dist/build/generate.js",
     "./vite": "./dist/build/vite.js"
   },
@@ -17,7 +19,7 @@
     "dist"
   ],
   "scripts": {
-    "test": "bun test",
+    "test": "bun test --conditions browser",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",

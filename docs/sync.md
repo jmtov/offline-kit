@@ -1,6 +1,6 @@
 # Diseño de `sync`
 
-**Estado (5 dic 2026): propuesta sin implementar en el kit.** Ya está leído el cliente de salud y cerradas las preguntas abiertas (ver «Qué es genérico» y «Decisiones»). Falta extraer.
+**Estado (15 dic 2026): fase 1 hecha** (`@enrique/offline-kit/sync`: colección local, estados por registro, bucle de envío, almacenes en memoria e IndexedDB, disparadores con reintentos y adaptador de Solid, `@enrique/offline-kit/solid/sync`). Salud todavía no lo usa (fase 2). Falta el adaptador de archivo, el cifrado y los remotos de nube. Para elegir entre `sync`, `cache` y `outbox`: [piezas.md](piezas.md).
 
 **Salud ya lo implementa a medida, y de ahí sale este diseño.** Servidor: `apps/server/src/entry/entry.queries.ts` (`syncEntries`) y `packages/domain/src/sync.types.ts`. Cliente web: `apps/web/src/entry/` (`entry.db.ts`: IndexedDB `salud-<userId>` con `record` y `meta`; `entry.store.ts`: guarda local primero, marca `pending`, bucle de sync, estado `idle | syncing | offline | error`; `sync.utils.ts`: `applySync`, que respeta lo más reciente y los rechazados). El kit **extrae** esa lógica y la generaliza, como se hizo con el offline desde Escuela; no la inventa de cero. *(Una versión anterior de este documento decía que el cliente aún no usaba `/sync`: era falso; se leyó mal una búsqueda.)*
 
@@ -31,7 +31,9 @@ type SyncRecord = {
 
 El estado de sincronización **no va dentro del dato**: vive en un almacén aparte (`meta`), por id: `synced | pending | rejected` (con la razón si fue rechazado).
 
-## Interfaz (borrador)
+## Interfaz
+
+La interfaz real está en `src/core/sync/types.ts`. Lo que cambió respecto al borrador original: `start()` hay que llamarlo antes de usar la colección (como en `outbox`); el almacén se inyecta (`store`) en vez de un `name`; `put` devuelve el registro guardado y ajusta `updatedAt`; el estado se lee con `state()` y `subscribe`; el cursor es `string | number | null` y lo define el remoto; `classify` traduce los errores del remoto a `offline | error | auth`. Borrador original:
 
 ```ts
 type Collection<T extends SyncRecord> = {
@@ -144,8 +146,10 @@ Meta de salud: usar la app sin cuentas ni servidor y sincronizar entre los dispo
 - **Riesgos:** quien tiene la clave puede leer y escribir como cualquiera; rotar la clave no revoca; perder la clave es perder los datos (hace falta frase de recuperación); un dispositivo con bug puede propagar basura (guardar versiones restaurables). Sin verificar: la verificación OAuth de Google para `drive.appdata` y los límites de Dropbox.
 
 ## Fases
+La fase 1 está hecha. **Disparadores** (`syncOnTriggers`, que el adaptador de Solid engancha solo): al abrir, al volver a primer plano, en el evento `online`, y con espera creciente tras un fallo (5 s, 10 s… tope 5 min; se reinicia con un envío bueno; tras `auth` no reintenta). Solo corren con la app abierta: Safari no tiene Background Sync. Una versión remota más vieja que una local **ya enviada** la reemplaza (solo protege lo pendiente, como salud), algo a revisar al importar archivos.
+
 0. **Hecho:** `persist()` (`core/persist.ts`) y pruebas de `entry.db`/`entry.store` en salud.
-1. Store local + estados por registro (sin remoto).
+1. **Hecho (15 dic 2026):** store local + estados por registro + bucle de envío con `remote` opcional.
 2. Salud pasa a usar el kit para el store (sin cambiar comportamiento; las pruebas de arriba son la red de seguridad).
 3. Adaptador de archivo: exportar/importar, con validación y vista previa.
 4. Cifrado (primero del archivo, luego del espacio) y frase de recuperación.
