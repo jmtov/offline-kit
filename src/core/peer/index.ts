@@ -49,7 +49,9 @@ export {
 } from './relay';
 export {
   type Mailbox,
+  type MailboxEvent,
   type MailboxSlot,
+  type MailboxWatch,
   type Reconnection,
   type ReconnectOptions,
   type ReconnectProgress,

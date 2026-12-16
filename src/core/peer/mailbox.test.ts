@@ -37,3 +37,56 @@ describe('createHttpMailbox', () => {
     await expect(box.get('abc', 'offer')).rejects.toThrow('503');
   });
 });
+
+function fakeSocket() {
+  const urls: string[] = [];
+  const socket = {
+    onopen: null as null | (() => void),
+    onmessage: null as null | ((event: { data: string }) => void),
+    onclose: null as null | (() => void),
+    closed: false,
+    send() {},
+    close() {
+      socket.closed = true;
+    },
+  };
+  const open = (url: string) => {
+    urls.push(url);
+    return socket as unknown as WebSocket;
+  };
+  return { urls, socket, open };
+}
+
+describe('createHttpMailbox: avisos', () => {
+  const watch = (base: string) => {
+    const fakeWs = fakeSocket();
+    const events: string[] = [];
+    const box = createHttpMailbox(base, fake(200, {}).request, fakeWs.open);
+    const watching = box.watch?.('abc', (event) => events.push(event));
+    return { ...fakeWs, events, watching };
+  };
+
+  it('abre la casilla por wss y pasa solo los avisos conocidos', () => {
+    const { urls, socket, events, watching } = watch('https://a.test/m/');
+    expect(urls).toEqual(['wss://a.test/m/abc']);
+    expect(watching?.live()).toBe(false);
+    socket.onopen?.();
+    for (const data of ['join', 'pong', 'otra cosa', 'offer']) {
+      socket.onmessage?.({ data });
+    }
+    expect(events).toEqual(['up', 'join', 'offer']);
+    expect(watching?.live()).toBe(true);
+    watching?.close();
+    expect(socket.closed).toBe(true);
+    expect(watching?.live()).toBe(false);
+  });
+
+  it('si se cae, avisa para volver a consultar', () => {
+    const { socket, events, watching } = watch('http://a.test/m');
+    socket.onopen?.();
+    socket.onclose?.();
+    expect(events).toEqual(['up', 'down']);
+    expect(watching?.live()).toBe(false);
+    watching?.close();
+  });
+});

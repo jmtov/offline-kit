@@ -3,6 +3,7 @@ import { createChannelPair } from './channel.testing';
 import { encodePairing } from './pairing';
 import {
   type Mailbox,
+  type MailboxEvent,
   type ReconnectOptions,
   reconnectPeer,
 } from './rendezvous';
@@ -215,5 +216,75 @@ describe('reconnectPeer', () => {
       reconnectPeer(side('answerer', mailbox, rtc)),
     ]);
     expect(a).not.toBeNull();
+  });
+});
+
+/** Un buzón en memoria que además avisa, y cuenta cuántas veces se le consulta. */
+function watchedMailbox() {
+  const { mailbox } = memoryMailbox();
+  const listeners = new Set<(event: MailboxEvent) => void>();
+  const notify = (event: MailboxEvent) => {
+    for (const listener of listeners) listener(event);
+  };
+  const count = { gets: 0, puts: 0, closed: 0 };
+  const watched: Mailbox = {
+    async put(room, slot, text) {
+      count.puts++;
+      await mailbox.put(room, slot, text);
+      notify(slot);
+    },
+    async get(room, slot) {
+      count.gets++;
+      return mailbox.get(room, slot);
+    },
+    watch(_room, onEvent) {
+      listeners.add(onEvent);
+      return {
+        live: () => true,
+        close() {
+          count.closed++;
+          listeners.delete(onEvent);
+        },
+      };
+    },
+  };
+  return { mailbox: watched, count, notify };
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('reconnectPeer con avisos', () => {
+  test('conecta sin esperar a la siguiente consulta, y cierra los avisos', async () => {
+    const { mailbox, count } = watchedMailbox();
+    const rtc = new FakeRtc();
+    const slow = { pollMs: 60_000 };
+    const [first, second] = await Promise.all([
+      reconnectPeer(side('answerer', mailbox, rtc, slow)),
+      reconnectPeer(side('offerer', mailbox, rtc, slow)),
+    ]);
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    expect(count.closed).toBe(2);
+  });
+
+  test('mientras nadie entra no consulta', async () => {
+    const { mailbox, count } = watchedMailbox();
+    const signal = AbortSignal.timeout(100);
+    await reconnectPeer(side('offerer', mailbox, new FakeRtc(), { signal }));
+    expect(count.gets).toBe(0);
+    expect(count.puts).toBe(1);
+  });
+
+  test('quien entra con la nota vigente no hace rehacerla', async () => {
+    const { mailbox, count, notify } = watchedMailbox();
+    const signal = AbortSignal.timeout(100);
+    const searching = reconnectPeer(
+      side('offerer', mailbox, new FakeRtc(), { signal }),
+    );
+    await sleep(20);
+    notify('join');
+    await searching;
+    expect(count.gets).toBe(1);
+    expect(count.puts).toBe(1);
   });
 });
