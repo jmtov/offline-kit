@@ -8,8 +8,8 @@ Estado al 16 dic 2026. Guías por caso: [README](../../README.md). Cómo funcion
 |---|---|
 | `offline-kit` (`~/Code/Personal/offline-kit`) | `main`. Publicado hasta **`v0.9.0`**: módulos por caso (`./peer`, `./backup`), direcciones propias (`createHttpMailbox`, `agreePairing`, `iceServers`) y `resync()`. `bun run check`: 329 pruebas. |
 | `colaboradocs` (`~/Code/Personal/colaboradocs`) | Rama `offline-kit`, **sin push ni PR**. Usa el kit por `github:jmtov/offline-kit#v0.1.1` (segundo consumidor real, instalado desde GitHub). Probado en `vite preview`; iPhone pendiente. |
-| `salud` (`~/Code/Personal/salud`) | `main`. Local-first y sync entre dispositivos sobre `v0.9.0`, sin push. Estado: `salud/docs/planes.md`. |
-| Desplegado en casita | **15 dic 2026:** salud con sync sobre el kit `v0.5.0` y Ajustes → Respaldo, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy`; exige árbol limpio. |
+| `salud` (`~/Code/Personal/salud`) | `main`. Local-first y sync entre dispositivos sobre `v0.9.0`, con push. Estado: `salud/docs/planes.md`. |
+| Desplegado en casita | **16 dic 2026:** salud local-first sobre `v0.9.0`, con sync iPhone–Mac probado, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy`; exige árbol limpio. |
 | https en casita | Caddy con `tls internal` (CA propia, `Caddy Local Authority - 2026 ECC Root`). Perfil instalado en la Mac y en el iPhone de Enrique. El bloque `http://salud.casita.lan` sigue, a propósito. |
 | Servidores locales | Salud: `dev:web` (4217) y `dev:server` (8787). |
 
@@ -46,7 +46,7 @@ Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas 
 
 ### 4. Salud pasa a usar el kit para sync — **hecho en el árbol de salud (15 dic 2026), sin commit y sin probar a ojo**
 - **Cómo quedó:** `entry.store.ts` es una capa delgada sobre `createSyncCollection` (misma API para las pantallas). Salud conserva `entry.remote.ts` (HTTP + `classify`), `entry.codec.ts` (la base sigue con el dato en `entry`: sin migración, y una versión anterior de la app la lee) y `entry.database.ts`. Se borraron `entry.db.ts` y `sync.utils.ts`; sus pruebas ya las cubre el kit. Los disparadores siguen en `useSignedIn` (comprueban la sesión antes del primer sync).
-- **Falta:** probar a ojo la ida y vuelta (iPhone sin red → Mac) y que la base existente de un dispositivo se abre sin perder nada; instalar el kit desde el tag en vez de `link:` (ver abajo).
+- **Probado (16 dic 2026):** la base existente de dos iPhones se abrió sin perder nada; el kit se instala desde el tag.
 - **Original:**
 - **Qué:** reemplazar `entry.db.ts`/`entry.store.ts` por el kit, **sin cambiar comportamiento**. La única prueba de sync del cliente de salud es `sync.utils.test.ts` (`applySync`); `entry.store.ts` y `entry.db.ts` no tienen pruebas, así que **antes de moverlos hay que escribirlas** para fijar el comportamiento actual. Con eso, las pruebas siguen pasando solo con cambios de imports.
 - **Riesgo:** hay datos reales en los dispositivos. Probar a ojo la ida y vuelta (iPhone offline → Mac) como el 4 dic, y no tocar el nombre de la base (`salud-<userId>`) ni sus almacenes sin migración.
