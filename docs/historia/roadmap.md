@@ -6,9 +6,9 @@ Estado al 16 dic 2026. Guías por caso: [README](../../README.md). Cómo funcion
 
 | Qué | Estado |
 |---|---|
-| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`. Publicado hasta **`v0.8.0`** (módulos por caso: `./peer`, `./backup`). **`0.9.0` sin commit:** direcciones propias (`createHttpMailbox`, `agreePairing`, `iceServers`) y `resync()`. `bun run check`: 329 pruebas. |
+| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`. Publicado hasta **`v0.9.0`**: módulos por caso (`./peer`, `./backup`), direcciones propias (`createHttpMailbox`, `agreePairing`, `iceServers`) y `resync()`. `bun run check`: 329 pruebas. |
 | `colaboradocs` (`~/Code/Personal/colaboradocs`) | Rama `offline-kit`, **sin push ni PR**. Usa el kit por `github:jmtov/offline-kit#v0.1.1` (segundo consumidor real, instalado desde GitHub). Probado en `vite preview`; iPhone pendiente. |
-| `salud` (`~/Code/Personal/salud`) | `main`. Local-first y sync entre dispositivos, sin push; lo de `0.9.0`, sin commit. Cómo cerrarlo: `salud/docs/planes.md`. |
+| `salud` (`~/Code/Personal/salud`) | `main`. Local-first y sync entre dispositivos sobre `v0.9.0`, sin push. Estado: `salud/docs/planes.md`. |
 | Desplegado en casita | **15 dic 2026:** salud con sync sobre el kit `v0.5.0` y Ajustes → Respaldo, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy`; exige árbol limpio. |
 | https en casita | Caddy con `tls internal` (CA propia, `Caddy Local Authority - 2026 ECC Root`). Perfil instalado en la Mac y en el iPhone de Enrique. El bloque `http://salud.casita.lan` sigue, a propósito. |
 | Servidores locales | Salud: `dev:web` (4217) y `dev:server` (8787). |
@@ -74,7 +74,6 @@ Diseño y estado, con el emparejado recordado, en [webrtc.md](webrtc.md).
 Web Crypto, AES-GCM con contraseña. Es lo más fácil de hacer mal: revisarlo con cuidado.
 
 ## Lo siguiente (16 dic 2026)
-- Publicar `v0.9.0`.
 - **Nodo:** módulo para correr un dispositivo sin pantalla (varios emparejados, almacén en archivo, validación de la app). Ver [entre dispositivos](../casos/entre-dispositivos.md).
 - Probar STUN, TURN y un buzón ajeno reales, y tres dispositivos.
 
