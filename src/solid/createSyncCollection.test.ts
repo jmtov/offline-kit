@@ -127,3 +127,24 @@ describe('createSyncCollection (Solid)', () => {
     });
   });
 });
+
+describe('createSyncCollection: respaldo', () => {
+  test('all trae las lápidas y merge actualiza la lista reactiva', async () => {
+    await createRoot(async (dispose) => {
+      const habits = await createSyncCollection<Item>({
+        store: createMemorySyncStore<Item>(),
+        triggers: false,
+      });
+      const lists: number[] = [];
+      createEffect(() => lists.push(habits.list().length));
+      await tick();
+      await habits.put(item('a', 1));
+      await habits.remove('a');
+      expect(habits.all().map((r) => r.id)).toEqual(['a']);
+      await habits.merge([item('b', 2), item('c', 3)]);
+      await tick();
+      expect(lists.at(-1)).toBe(2);
+      dispose();
+    });
+  });
+});

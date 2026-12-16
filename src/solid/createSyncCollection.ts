@@ -29,7 +29,7 @@ export type SyncCollectionOptions<T extends SyncRecord> =
  *
  * La reactividad es gruesa: cualquier cambio de la colección (un registro o el estado) despierta a quien lea `list`, `state` o `statusOf`. Con pocos cientos de registros no importa; si pesara, separar con `createMemo` en la app.
  *
- * - `put`, `update`, `updateMany`, `remove`, `sync`, `clear`: como en `Collection`.
+ * - `put`, `update`, `updateMany`, `remove`, `merge`, `all`, `sync`, `clear`: como en `Collection`.
  * - `close()`: deja de sincronizar y cierra el almacén.
  *
  * @example
@@ -71,6 +71,10 @@ export async function createSyncCollection<T extends SyncRecord>(
     list,
     state,
     statusOf,
+    /** Todos, con lápidas: lo que se exporta. No es reactivo; se llama al exportar. */
+    all: collection.all,
+    /** Incorpora registros de otro lado (un archivo importado). Ver `Collection.merge`. */
+    merge: collection.merge,
     put: collection.put,
     update: collection.update,
     updateMany: collection.updateMany,
