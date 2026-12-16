@@ -25,6 +25,10 @@ La cola: `start()`, `enqueue({ kind, payload, group?, id? })`, `flush()`, `entri
 - **`rejected`** (403, 404, inválida): queda a la vista con su `reason`; el vaciado sigue con lo demás.
 - **`conflict`** (409): igual, con `detail` (p. ej. la versión vigente del servidor). `retry(id, nuevoPayload)` la reenvía con lo que decida la persona.
 
+`detail` es lo que `judge` guarde de la respuesta, sin forma fija: sirve para que la persona **decida con datos**. Si el servidor responde en el 409 cómo está ahora lo cambiado y, si puede, quién lo tocó y cuándo (`colaboradocs` manda la tarea más `lastChange: {by, at}`), la bandeja puede poner «Tu cambio» junto a «Ana · hace 2 h» en vez de un aviso genérico.
+
+Cada entrada trae `createdAt` y `updatedAt` (milisegundos desde 1970): `createdAt` es cuándo la persona hizo el cambio, útil para mostrar «hace 3 h» en la bandeja.
+
 `judge(error, entry)` devuelve el veredicto; **lo que no entienda conviene devolverlo como `retry`**. Si `judge` lanza, cuenta como `retry`.
 
 ## Reglas
