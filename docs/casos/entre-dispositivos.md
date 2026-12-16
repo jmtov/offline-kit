@@ -18,9 +18,9 @@ Qué es cada pieza, para qué sirve y cómo se conectan. El diseño y la histori
 | **Dispositivo** | Guarda su copia y sincroniza. Funciona solo, sin nada más | Todo | Sí | Hecho |
 | **Código de emparejado** | Presenta a dos dispositivos la primera vez; lo lleva una persona | La descripción de la conexión | No | Hecho |
 | **Canal directo** (WebRTC) | Pasa los registros de un dispositivo a otro, cifrados | Solo los dos extremos | No | Hecho |
-| **Buzón** (señalización) | Deja que dos emparejados se reencuentren sin códigos | Texto cifrado, IP, horas | No (90 s, datos de conexión) | Hecho; dirección fija |
-| **STUN** | Le dice a cada uno con qué dirección lo ven desde fuera | La IP | No | El kit lo admite (`stun`); salud no lo usa |
-| **TURN** | Reenvía en vivo cuando la red no deja pasar directo | Tráfico cifrado, IP, volumen | No | Falta: el kit no admite credenciales |
+| **Buzón** (señalización) | Deja que dos emparejados se reencuentren sin códigos | Texto cifrado, IP, horas | No (90 s, datos de conexión) | Hecho; dirección configurable |
+| **STUN** | Le dice a cada uno con qué dirección lo ven desde fuera | La IP | No | Configurable; sin probar con un servidor real |
+| **TURN** | Reenvía en vivo cuando la red no deja pasar directo | Tráfico cifrado, IP, volumen | No | Configurable; sin probar con un servidor real |
 | **Nodo** (dispositivo sin pantalla) | Sincroniza aunque los demás no coincidan abiertos; copia extra | Todo, es un dispositivo | Sí | Probado con un prototipo en la Mac; falta el módulo |
 | **Servidor de sync** (`Remote`) | La alternativa clásica: cursor contra un servidor con cuentas | Todo | Sí | Hecho (en salud, «casita») |
 
@@ -87,16 +87,22 @@ Todo lo del kit se importa de `@enrique/offline-kit/peer`.
 |---|---|
 | Protocolo, sesión y conexión viva | Qué colecciones se sincronizan y `validate` |
 | Emparejado, secreto y cifrado del buzón | Dónde guarda los emparejados |
-| Reconexión (`reconnectPeer`) | El buzón (`Mailbox`: `put`/`get`) |
+| Reconexión (`reconnectPeer`) y cliente del buzón (`createHttpMailbox`) | La dirección del buzón, o uno propio (`Mailbox`: `put`/`get`) |
 | Implementación de WebRTC inyectable (`factory`) | La pantalla |
 
-## Direcciones configurables (propuesta, sin hacer)
+## Direcciones propias
 
-Que cualquiera pueda usar su buzón, STUN o TURN, en «Ajustes → Conexión», con valores por defecto y los campos en un apartado avanzado. El nodo no se configura: se empareja.
+En salud: Ajustes → Conexiones avanzadas. **Reconexión automática** es el buzón, **Detección de red** STUN y **Retransmisión** TURN.
 
-- **El mismo buzón en los dos.** La dirección debe viajar en el código de emparejado, para que el otro la herede.
+Cualquiera puede usar su buzón, su STUN o su TURN. El nodo no se configura: se empareja.
+
+| Pieza | Cómo lo pasa la app al kit | ¿Llega al otro? |
+|---|---|---|
+| Buzón | `createHttpMailbox(url)`; al emparejar, `agreePairing(canal, { role, mailbox })` | Sí: los dos quedan con el mismo (manda el de quien ofrece) |
+| STUN y TURN | `iceServers: [{ urls, username?, credential? }]` en las opciones de conexión | No: cada uno el suyo |
+
+- La app guarda el `mailbox` acordado **con cada emparejado**: cambiar el ajuste no mueve los ya emparejados.
 - **HTTPS y CORS:** la app es una web; un buzón ajeno necesita certificado válido y permitir el origen de la app.
-- **TURN:** falta pasar usuario y clave a `iceServers` (hoy solo `urls`).
 - **Confianza:** un buzón ajeno no puede leer ni suplantar; como mucho, deja de funcionar. TURN solo ve tráfico cifrado.
 
 ## Buzón propio

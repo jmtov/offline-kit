@@ -63,7 +63,7 @@ export function createCollection<T extends SyncRecord>(
   /** Guarda en el almacén y, solo si se pudo, en memoria. `build` ve el estado actual. */
   function mutate(
     build: (current: ReadonlyMap<string, LocalRecord<T>>) => LocalRecord<T>[],
-    cursor?: SyncCursor,
+    cursor?: SyncCursor | null,
   ): Promise<LocalRecord<T>[]> {
     return exclusive(async () => {
       const changed = build(records);
@@ -222,6 +222,12 @@ export function createCollection<T extends SyncRecord>(
       });
     },
     sync,
+    async resync() {
+      await mutate(
+        (current) => [...current.values()].map(({ data }) => pending(data)),
+        null,
+      );
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

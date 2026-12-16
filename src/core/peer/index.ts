@@ -10,6 +10,7 @@ export {
 } from './connection';
 export {
   type Answerer,
+  type IceServer,
   type Offerer,
   PeerConnectionError,
   type PeerConnectionErrorCode,
@@ -27,6 +28,7 @@ export {
   type PeerLiveOptions,
   startPeerLive,
 } from './live';
+export { createHttpMailbox } from './mailbox';
 export {
   checkHello,
   encodeMessage,
@@ -53,7 +55,13 @@ export {
   type ReconnectProgress,
   reconnectPeer,
 } from './rendezvous';
-export { agreeSecret, type PeerRole } from './secret';
+export {
+  agreePairing,
+  agreeSecret,
+  mailboxAddress,
+  type PairingAgreement,
+  type PeerRole,
+} from './secret';
 export { runPeerSync } from './session';
 export type {
   Digest,

@@ -64,7 +64,7 @@ export type SyncStore<T extends SyncRecord> = {
   readAll(): Promise<LocalRecord<T>[]>;
   readCursor(): Promise<SyncCursor | null>;
   /** Registros y cursor juntos. Si alguno no se puede guardar, lanza; los anteriores del lote pueden haber quedado, el cursor no. */
-  write(records: LocalRecord<T>[], cursor?: SyncCursor): Promise<void>;
+  write(records: LocalRecord<T>[], cursor?: SyncCursor | null): Promise<void>;
   /** Borra todo lo guardado (cerrar sesión, o la persona lo pide). */
   clear(): Promise<void>;
   close(): void;
@@ -134,6 +134,11 @@ export type Collection<T extends SyncRecord> = {
   merge(items: readonly T[]): Promise<MergeResult>;
   /** Una ida y vuelta con el remoto, de una en una; si piden otra en medio, se repite. No lanza. */
   sync(): Promise<void>;
+  /**
+   * Olvida lo que el remoto ya tenía: todo vuelve a quedar pendiente y sin cursor. Para cuando se
+   * cambia de remoto. No sincroniza por su cuenta.
+   */
+  resync(): Promise<void>;
   /** Avisa de cualquier cambio de registros o de estado. Devuelve cómo dejar de escuchar. */
   subscribe(listener: () => void): () => void;
   /** Borra todo lo guardado. */

@@ -8,6 +8,8 @@ Lo que tiene que cumplir un buzón propio. Referencia: `apps/server/src/mailbox/
 | `GET {base}/{casilla}/{ranura}` | → `{"text": "…"}` o `{"text": null}` |
 
 - `casilla`: 64 caracteres hexadecimales. `ranura`: `offer` o `answer`.
+- Sin login ni cookies. Para servir a apps de otro origen: CORS con `GET`, `PUT` y `Content-Type`.
+- El cliente está en el kit: `createHttpMailbox(base)`.
 - Sin login. Vive 90 s; un `PUT` nuevo reemplaza y renueva.
 - `text` de hasta 4 000 caracteres (400 si no). Con tope de casillas (salud: 500; lleno, 503).
 - `Cache-Control: no-store`. No se registra el contenido.

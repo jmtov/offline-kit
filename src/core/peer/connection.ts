@@ -60,7 +60,10 @@ const defaultFactory = (
 function open(options: PeerConnectionOptions): RtcPeerLike {
   const factory = options.factory ?? defaultFactory;
   return factory({
-    iceServers: (options.stun ?? []).map((urls) => ({ urls })),
+    iceServers: [
+      ...(options.stun ?? []).map((urls) => ({ urls })),
+      ...(options.iceServers ?? []),
+    ],
   });
 }
 

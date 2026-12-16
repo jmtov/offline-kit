@@ -37,13 +37,22 @@ export type RtcPeerLike = {
   close(): void;
 };
 
-export type RtcConfig = { iceServers: { urls: string }[] };
+/** Un servidor STUN o TURN; TURN suele pedir usuario y clave. */
+export type IceServer = {
+  urls: string;
+  username?: string;
+  credential?: string;
+};
+
+export type RtcConfig = { iceServers: IceServer[] };
 
 export type PeerConnectionOptions = {
   /** Crea el `RTCPeerConnection`. Por omisión, el del navegador; en pruebas, uno falso. */
   factory?: (config: RtcConfig) => RtcPeerLike;
   /** Servidores STUN (`stun:host:puerto`). Ninguno por omisión: solo funciona en la misma red. */
   stun?: string[];
+  /** Servidores STUN y TURN con sus credenciales; se suman a `stun`. */
+  iceServers?: IceServer[];
   /** Cuánto esperar a que terminen de reunirse las direcciones; luego se sigue con las que haya. 6 s. */
   gatherTimeoutMs?: number;
   /** Cuánto esperar a que el canal abra tras tener las dos descripciones. 30 s. */

@@ -33,7 +33,7 @@ El estado de sincronización **no va dentro del dato**: vive en un almacén apar
 
 ## Interfaz
 
-La interfaz real está en `src/core/sync/types.ts`. Lo que cambió respecto al borrador original: `start()` hay que llamarlo antes de usar la colección (como en `outbox`); el almacén se inyecta (`store`) en vez de un `name`; `put` devuelve el registro guardado y ajusta `updatedAt`; el estado se lee con `state()` y `subscribe`; el cursor es `string | number | null` y lo define el remoto; `classify` traduce los errores del remoto a `offline | error | auth`. Borrador original:
+La interfaz real está en `src/core/sync/types.ts`. Lo que cambió respecto al borrador original: `start()` hay que llamarlo antes de usar la colección (como en `outbox`); el almacén se inyecta (`store`) en vez de un `name`; `put` devuelve el registro guardado y ajusta `updatedAt`; `resync()` deja todo pendiente y sin cursor, para cambiar de remoto; el estado se lee con `state()` y `subscribe`; el cursor es `string | number | null` y lo define el remoto; `classify` traduce los errores del remoto a `offline | error | auth`. Borrador original:
 
 ```ts
 type Collection<T extends SyncRecord> = {

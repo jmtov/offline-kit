@@ -80,6 +80,7 @@ export async function createSyncCollection<T extends SyncRecord>(
     updateMany: collection.updateMany,
     remove: collection.remove,
     sync: collection.sync,
+    resync: collection.resync,
     clear: collection.clear,
     close() {
       stopTriggers?.();

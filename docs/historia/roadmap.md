@@ -1,17 +1,17 @@
 # Plan para retomar
 
-Estado al 15 dic 2026 (pasos 3, 4 y 5 hechos; WebRTC es lo siguiente). Cómo funciona lo hecho: [arquitectura.md](../referencia/arquitectura.md). Diseño del guardado local y la sincronización: [sync.md](../referencia/sync.md). Cómo adoptarlo: [integracion.md](../referencia/integracion.md).
+Estado al 16 dic 2026. Guías por caso: [README](../../README.md). Cómo funciona lo hecho: [arquitectura.md](../referencia/arquitectura.md). Diseño del guardado local y la sincronización: [sync.md](../referencia/sync.md). Cómo adoptarlo: [integracion.md](../referencia/integracion.md).
 
 ## Dónde quedó todo
 
 | Qué | Estado |
 |---|---|
-| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`, remoto privado `github.com/jmtov/offline-kit`, tag **`v0.7.0`** (sync, disparadores, adaptador de Solid, exportar/importar, sync directo entre dispositivos por WebRTC: protocolo, sesión, conexión, emparejado, conexión viva y reconexión). `bun run check`: 321 pruebas. |
+| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`. Publicado hasta **`v0.8.0`** (módulos por caso: `./peer`, `./backup`). **`0.9.0` sin commit:** direcciones propias (`createHttpMailbox`, `agreePairing`, `iceServers`) y `resync()`. `bun run check`: 329 pruebas. |
 | `colaboradocs` (`~/Code/Personal/colaboradocs`) | Rama `offline-kit`, **sin push ni PR**. Usa el kit por `github:jmtov/offline-kit#v0.1.1` (segundo consumidor real, instalado desde GitHub). Probado en `vite preview`; iPhone pendiente. |
-| `salud` (`~/Code/Personal/salud`) | `main`. Usa el kit por `git+ssh://git@github.com/jmtov/offline-kit.git#v0.7.0` (con `github:` bun da 404: repo privado). Si `bun install` dice «no commit matching», traer los tags a la caché: `git -C ~/.bun/install/cache/87eb634f9234d964.git fetch --tags origin`. |
+| `salud` (`~/Code/Personal/salud`) | `main`. Local-first y sync entre dispositivos, sin push; lo de `0.9.0`, sin commit. Cómo cerrarlo: `salud/docs/planes.md`. |
 | Desplegado en casita | **15 dic 2026:** salud con sync sobre el kit `v0.5.0` y Ajustes → Respaldo, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy`; exige árbol limpio. |
 | https en casita | Caddy con `tls internal` (CA propia, `Caddy Local Authority - 2026 ECC Root`). Perfil instalado en la Mac y en el iPhone de Enrique. El bloque `http://salud.casita.lan` sigue, a propósito. |
-| Servidores locales | Ninguno corriendo. Salud: `dev:web` o `vite preview`, ambos en el 4217 (uno u otro); la API local, en el 8787. |
+| Servidores locales | Salud: `dev:web` (4217) y `dev:server` (8787). |
 
 **Probado a ojo** (Safari de la Mac y iPhone con la PWA instalada): abrir sin red, aviso de versión nueva y «Actualizar» (también al reanudar la PWA), «No se pudo actualizar» con «Reintentar», versión en Ajustes, anotar sin conexión y que llegue al reconectar. **Probado con pruebas automáticas** (cachés y redes simulados): el resto de la lógica.
 
@@ -72,6 +72,11 @@ Diseño y estado, con el emparejado recordado, en [webrtc.md](webrtc.md).
 
 ### 8. Cifrado del archivo (opcional, al final)
 Web Crypto, AES-GCM con contraseña. Es lo más fácil de hacer mal: revisarlo con cuidado.
+
+## Lo siguiente (16 dic 2026)
+- Publicar `v0.9.0`.
+- **Nodo:** módulo para correr un dispositivo sin pantalla (varios emparejados, almacén en archivo, validación de la app). Ver [entre dispositivos](../casos/entre-dispositivos.md).
+- Probar STUN, TURN y un buzón ajeno reales, y tres dispositivos.
 
 ## Fuera del kit, pero pendiente (en `salud/docs/planes.md`)
 - **iPhone de Migue:** perfil de la CA, confianza total y PWA reinstalada desde `https://salud.casita.lan`.
