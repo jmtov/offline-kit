@@ -1,4 +1,4 @@
-import type { SyncRecord } from '../types';
+import type { SyncRecord } from '../sync/types';
 import type { Digest } from './types';
 
 /** El resumen de una colección: qué tiene y de cuándo. Lápidas incluidas, para que el borrado también viaje. */

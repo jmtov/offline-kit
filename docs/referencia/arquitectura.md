@@ -1,6 +1,6 @@
 # Arquitectura
 
-Cómo se conectan las piezas del kit. Para adoptarlo en una app, ver [integration.md](integration.md). Para lo que falta (guardar datos y sincronizar), ver [sync.md](sync.md).
+Cómo se conectan las piezas del kit. Para adoptarlo en una app, ver [integracion.md](integracion.md). Para lo que falta (guardar datos y sincronizar), ver [sync.md](sync.md).
 
 ## Dos tiempos
 
@@ -41,10 +41,10 @@ la app (Solid)
 | `sw.template.js` | `src/build/` | El service worker. Descarga y guarda, sirve desde el caché, contesta preguntas. |
 | `generateServiceWorker` | `src/build/generate.ts` | Completa la plantilla con la lista de archivos y la versión; escribe `sw.js`. |
 | `offlineKit` | `src/build/vite.ts` | En `vite build`, llama al generador; en `vite dev`, sirve el SW de limpieza. |
-| `createOfflineController` | `src/core/controller.ts` | Registra el SW y traduce sus eventos a estado. No toca la red. |
-| `verify`, `watch`, `update` | `src/core/` | Partes del controller: comprobar la copia, seguir la instalación, buscar y aplicar versiones. |
-| `controller.utils.ts` | `src/core/` | Reglas puras (qué espera el controller, qué estado deja una búsqueda). |
-| `ask` | `src/core/ask.ts` | Canal de preguntas al SW con tiempo de espera. |
+| `createOfflineController` | `src/core/shell/controller.ts` | Registra el SW y traduce sus eventos a estado. No toca la red. |
+| `verify`, `watch`, `update` | `src/core/shell/` | Partes del controller: comprobar la copia, seguir la instalación, buscar y aplicar versiones. |
+| `controller.utils.ts` | `src/core/shell/` | Reglas puras (qué espera el controller, qué estado deja una búsqueda). |
+| `ask` | `src/core/shell/ask.ts` | Canal de preguntas al SW con tiempo de espera. |
 | `createOffline` | `src/solid/` | Conecta el controller al navegador y pone el estado en un store de Solid. |
 
 **La UI no es del kit.** El aviso de versión nueva, la marca de «descargado» y sus textos los pone cada app.

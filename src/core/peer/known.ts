@@ -1,4 +1,4 @@
-import type { SyncRecord } from '../types';
+import type { SyncRecord } from '../sync/types';
 
 /**
  * Lo que este lado sabe que el otro tiene: por colección, `id` → `updatedAt`. La primera ronda lo

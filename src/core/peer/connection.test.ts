@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { createCollection } from '../collection';
-import { createMemorySyncStore } from '../memory';
-import type { SyncRecord } from '../types';
+import { createCollection } from '../sync/collection';
+import { createMemorySyncStore } from '../sync/memory';
+import type { SyncRecord } from '../sync/types';
 import { createAnswerer, createOfferer } from './connection';
 import { PeerConnectionError, type PeerLink } from './connection.types';
 import { type FakePeer, FakeRtc } from './rtc.testing';

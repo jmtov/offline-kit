@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { SyncRecord } from '../types';
+import type { SyncRecord } from '../sync/types';
 import { diffAgainst, digestOf } from './digest';
 
 const rec = (

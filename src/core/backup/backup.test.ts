@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { createCollection } from '../sync/collection';
+import { createMemorySyncStore } from '../sync/memory';
+import type { SyncRecord } from '../sync/types';
 import {
   applyBackup,
   buildBackup,
@@ -6,9 +9,6 @@ import {
   previewBackup,
   serializeBackup,
 } from './backup';
-import { createCollection } from './collection';
-import { createMemorySyncStore } from './memory';
-import type { SyncRecord } from './types';
 
 type Item = SyncRecord & { level: number };
 type Collections = { entries: Item };

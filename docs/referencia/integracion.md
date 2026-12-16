@@ -1,6 +1,6 @@
 # Integrar el kit en una app
 
-Guía de adopción. Cómo funciona por dentro: [architecture.md](architecture.md).
+Guía de adopción. Cómo funciona por dentro: [arquitectura.md](arquitectura.md).
 
 > **Estado:** `salud` lo usa y está probado a ojo (Safari e iPhone). `colaboradocs` (`apps/web`, rama `offline-kit`) lo usa desde GitHub: probado en `vite preview`, iPhone pendiente. `musica` lo usa sin probar en navegador ni iPhone; el resto no. Las notas por app son lo que se vio leyendo el código, **por verificar** al adoptar cada una.
 

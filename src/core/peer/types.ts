@@ -1,4 +1,4 @@
-import type { MergeResult, SyncRecord } from '../types';
+import type { MergeResult, SyncRecord } from '../sync/types';
 import type { PeerChannel } from './channel';
 
 /** `id` → `updatedAt` de todos los registros de una colección, lápidas incluidas. Es un `Map` y no un objeto: un id como `__proto__` no puede tocar nada. */

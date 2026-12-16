@@ -1,4 +1,4 @@
-import type { MergeResult } from '../types';
+import type { MergeResult } from '../sync/types';
 import { chunkBy } from './chunk';
 import { MAX_DIGEST_ENTRIES } from './constants';
 import { diffAgainst, digestOf } from './digest';

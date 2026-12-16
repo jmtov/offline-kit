@@ -1,12 +1,12 @@
 /** Estado del uso sin conexión y sus acciones, conectados al navegador, para Solid. */
 import { createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import { ask, readVersion } from '../core/ask';
-import { CHECK_TIMEOUT_MS } from '../core/constants';
-import { createOfflineController } from '../core/controller';
-import { ensurePersistence, type PersistState } from '../core/persist';
-import type { OfflineState } from '../core/types';
-import { createVersionLog } from '../core/versions';
+import { ask, readVersion } from '../core/shell/ask';
+import { CHECK_TIMEOUT_MS } from '../core/shell/constants';
+import { createOfflineController } from '../core/shell/controller';
+import { ensurePersistence, type PersistState } from '../core/shell/persist';
+import type { OfflineState } from '../core/shell/types';
+import { createVersionLog } from '../core/shell/versions';
 
 /** Opciones de {@link createOffline}. */
 export type OfflineOptions = {

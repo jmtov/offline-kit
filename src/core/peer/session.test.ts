@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { createCollection } from '../collection';
-import { createMemorySyncStore } from '../memory';
-import type { Collection, SyncRecord } from '../types';
+import { createCollection } from '../sync/collection';
+import { createMemorySyncStore } from '../sync/memory';
+import type { Collection, SyncRecord } from '../sync/types';
 import { createChannelPair, type TestChannel } from './channel.testing';
 import { encodeMessage } from './message';
 import { runPeerSync } from './session';

@@ -1,5 +1,5 @@
-import { isObject, shapeProblem } from '../shape';
-import type { SyncRecord } from '../types';
+import { isObject, shapeProblem } from '../sync/shape';
+import type { SyncRecord } from '../sync/types';
 import {
   MAX_DEVICE_CHARS,
   MAX_DIGEST_ENTRIES,

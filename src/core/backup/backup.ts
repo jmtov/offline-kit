@@ -1,6 +1,6 @@
-import { planMerge } from './merge';
-import { isObject, shapeProblem } from './shape';
-import type { Collection, MergeResult, SyncRecord } from './types';
+import { planMerge } from '../sync/merge';
+import { isObject, shapeProblem } from '../sync/shape';
+import type { Collection, MergeResult, SyncRecord } from '../sync/types';
 
 /** El archivo que se exporta: JSON con la versión de su formato, para poder leerlo dentro de años. */
 export type BackupFile = {

@@ -1,6 +1,6 @@
 # Plan para retomar
 
-Estado al 15 dic 2026 (pasos 3, 4 y 5 hechos; WebRTC es lo siguiente). Cómo funciona lo hecho: [architecture.md](architecture.md). Diseño del guardado local y la sincronización: [sync.md](sync.md). Cómo adoptarlo: [integration.md](integration.md).
+Estado al 15 dic 2026 (pasos 3, 4 y 5 hechos; WebRTC es lo siguiente). Cómo funciona lo hecho: [arquitectura.md](../referencia/arquitectura.md). Diseño del guardado local y la sincronización: [sync.md](../referencia/sync.md). Cómo adoptarlo: [integracion.md](../referencia/integracion.md).
 
 ## Dónde quedó todo
 
@@ -32,16 +32,16 @@ Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas 
 - **No** escribir código antes de tener esa tabla.
 
 ### 3. Extraer `sync`, fase 1: store local + estados por registro — **hecho (15 dic 2026, sin tag ni commit)**
-- **Qué:** `createCollection` con IndexedDB, estado por registro (`synced | pending | rejected`), reintento y `remote` opcional; sin exportar todavía. Está en `src/core/sync/`; guía de elección en [piezas.md](piezas.md).
+- **Qué:** `createCollection` con IndexedDB, estado por registro (`synced | pending | rejected`), reintento y `remote` opcional; sin exportar todavía. Está en `src/core/sync/`; guía de elección en [qué usar](../../README.md).
 - **Hecho también:** disparadores con espera creciente (`syncOnTriggers`) y adaptador de Solid (`createSyncCollection`, `./solid/sync`).
 - **Hecho cuando:** pruebas con una IndexedDB y una red simuladas, rompiendo cada pieza a propósito para ver que fallan.
 
 ### 3b. `cache` (leer sin red datos de un API) — **hecho (11 dic 2026, `v0.2.0`)**
-- **Qué:** `@enrique/offline-kit/cache` (`SnapshotStore`, `readThrough`, `scopedKey`), de `colaboradocs`. Ver [cache.md](cache.md). No es parte de `sync`: es para datos compartidos del servidor.
+- **Qué:** `@enrique/offline-kit/cache` (`SnapshotStore`, `readThrough`, `scopedKey`), de `colaboradocs`. Ver [leer-sin-red.md](../casos/leer-sin-red.md). No es parte de `sync`: es para datos compartidos del servidor.
 - **Falta:** nada (`colaboradocs` ya lo consume por el tag `v0.2.0`).
 
 ### 3c. `outbox` (escribir sin red datos de un API) — **hecho (`v0.3.0`, commit `7207463`, con tag)**
-- **Qué:** `@enrique/offline-kit/outbox`: cola persistente de operaciones, en orden, con estados `pending | sending | rejected | conflict`. Ver [outbox.md](outbox.md). Para la fase 2 de `colaboradocs`.
+- **Qué:** `@enrique/offline-kit/outbox`: cola persistente de operaciones, en orden, con estados `pending | sending | rejected | conflict`. Ver [escribir-sin-red.md](../casos/escribir-sin-red.md). Para la fase 2 de `colaboradocs`.
 - **Falta:** nada. `colaboradocs` lo consume desde el 15 dic 2026 (servidor con versión y 409, idempotencia por id de cliente, bandeja «Cambios pendientes» con tu cambio frente a lo vigente) y lo probó con dos dispositivos.
 
 ### 4. Salud pasa a usar el kit para sync — **hecho en el árbol de salud (15 dic 2026), sin commit y sin probar a ojo**
@@ -52,7 +52,7 @@ Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas 
 - **Riesgo:** hay datos reales en los dispositivos. Probar a ojo la ida y vuelta (iPhone offline → Mac) como el 4 dic, y no tocar el nombre de la base (`salud-<userId>`) ni sus almacenes sin migración.
 
 ### 5. Exportar / importar (adaptador de archivo) — **hecho (15 dic 2026, `v0.5.0`)**
-_Ver [sync.md](sync.md#exportar--importar-adaptador-de-archivo--hecho-15-dic-2026)._ Falta la UI en salud (hoja de respaldo en Ajustes). Original:
+_Ver [sync.md](../referencia/sync.md#exportar--importar-adaptador-de-archivo--hecho-15-dic-2026)._ Falta la UI en salud (hoja de respaldo en Ajustes). Original:
 
 - **Qué:** la fase 3 de `sync.md`: JSON versionado, validación, vista previa («12 nuevos, 3 actualizados»), fecha del último respaldo.
 - **Entrada no confiable:** validar cada registro y limitar el tamaño.

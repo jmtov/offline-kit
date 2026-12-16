@@ -1,6 +1,8 @@
 # Sync directo entre dispositivos (WebRTC con QR)
 
-**Estado (16 dic 2026): hecho, con emparejado recordado y varios dispositivos.** En `offline-kit`: protocolo, sesión, conexión, emparejado, conexión viva y reconexión por buzón. La UI y el buzón, en salud. Probado a mano en iPhone y Mac: el sync, la conexión viva y la reconexión; **sin probar a mano:** tres dispositivos. Decidido en [sync.md](sync.md#sin-servidor-decisión-del-15-dic-2026): que nadie tenga que crear una cuenta ni depender de un servidor.
+**Estado (16 dic 2026): hecho, con emparejado recordado y varios dispositivos.** En `offline-kit`: protocolo, sesión, conexión, emparejado, conexión viva y reconexión por buzón. La UI y el buzón, en salud. Probado a mano en iPhone y Mac: el sync, la conexión viva y la reconexión; **sin probar a mano:** tres dispositivos. Decidido en [sync.md](../referencia/sync.md#sin-servidor-decisión-del-15-dic-2026): que nadie tenga que crear una cuenta ni depender de un servidor.
+
+Qué es cada pieza y cómo se conectan: [entre-dispositivos.md](../casos/entre-dispositivos.md).
 
 ## Qué se quiere
 Que el celular y la compu de una persona se pongan al día entre sí, **sin servidor, sin cuenta y sin nube**. Los dos dispositivos tienen que estar abiertos a la vez (Safari no corre en segundo plano). Es un «Sincronizar con otro dispositivo» que se hace de vez en cuando; el archivo (exportar/importar) sigue siendo el respaldo y la opción asíncrona.

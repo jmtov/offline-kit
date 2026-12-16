@@ -1,4 +1,4 @@
-import type { MergeResult, SyncRecord } from '../types';
+import type { MergeResult, SyncRecord } from '../sync/types';
 import { chunkBy } from './chunk';
 import { diffAgainst } from './digest';
 import { noteKnown, type PeerKnown, versionsOf } from './known';

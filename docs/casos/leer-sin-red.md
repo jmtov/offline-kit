@@ -2,7 +2,7 @@
 
 **Estado (11 dic 2026):** extraído de `colaboradocs`, que es su primer consumidor. Desde `v0.2.0`.
 
-No es `sync` (ver [sync.md](sync.md)). `sync` es para datos **propios** de una persona (ids del cliente, último gana, un solo dueño). `cache` es para datos **del servidor**, compartidos, con permisos: solo guarda lo último que se leyó y lo devuelve si no hay red. No envía nada ni resuelve conflictos; eso es de la cola de escrituras: ver [outbox.md](outbox.md).
+No es `sync` (ver [sync.md](../referencia/sync.md)). `sync` es para datos **propios** de una persona (ids del cliente, último gana, un solo dueño). `cache` es para datos **del servidor**, compartidos, con permisos: solo guarda lo último que se leyó y lo devuelve si no hay red. No envía nada ni resuelve conflictos; eso es de la cola de escrituras: ver [escribir-sin-red.md](escribir-sin-red.md).
 
 ## Piezas
 

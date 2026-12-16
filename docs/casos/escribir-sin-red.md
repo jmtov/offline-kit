@@ -2,9 +2,9 @@
 
 **Estado (12 dic 2026):** escrito para la fase 2 de `colaboradocs` (primer consumidor). `v0.3.0`.
 
-Complementa a [`cache`](cache.md) (leer sin red). Guarda **operaciones** (cambiar una tarea, comentar) y las envía **en orden** cuando se puede. No sabe qué es una tarea: la app dice qué envía (`send`) y cómo interpretar un error (`judge`). Tampoco tiene temporizadores: quien lo usa llama a `flush()` al volver la red, al abrir la app o con «Reintentar».
+Complementa a [`cache`](leer-sin-red.md) (leer sin red). Guarda **operaciones** (cambiar una tarea, comentar) y las envía **en orden** cuando se puede. No sabe qué es una tarea: la app dice qué envía (`send`) y cómo interpretar un error (`judge`). Tampoco tiene temporizadores: quien lo usa llama a `flush()` al volver la red, al abrir la app o con «Reintentar».
 
-No es `sync` ([sync.md](sync.md)): no mezcla datos ni resuelve conflictos por su cuenta. Solo deja **a la vista** lo que el servidor no aceptó.
+No es `sync` ([sync.md](../referencia/sync.md)): no mezcla datos ni resuelve conflictos por su cuenta. Solo deja **a la vista** lo que el servidor no aceptó.
 
 ## Piezas
 
