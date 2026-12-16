@@ -488,3 +488,38 @@ describe('avisos y limpieza', () => {
     expect(collection.status('a')).toBe('synced');
   });
 });
+
+describe('merge', () => {
+  test('con un id repetido vale el más reciente, esté donde esté, y el sobrante cuenta como «se queda»', async () => {
+    const { collection } = await started();
+    const result = await collection.merge([item('a', 3, 30), item('a', 2, 20)]);
+    expect(result).toEqual({ added: 1, updated: 0, kept: 1 });
+    expect(collection.get('a')?.level).toBe(3);
+  });
+
+  test('lo incorporado queda pendiente y no cambia su `updatedAt`', async () => {
+    const { collection, requests } = await started();
+    await collection.merge([item('a', 1, 10)]);
+    expect(collection.status('a')).toBe('pending');
+    await collection.sync();
+    expect(requests[0]?.changes).toEqual([item('a', 1, 10)]);
+  });
+
+  test('lo igual o más viejo no se toca ni queda pendiente', async () => {
+    const { collection } = await started();
+    await collection.put(item('a', 1, 10));
+    await collection.sync();
+    const result = await collection.merge([item('a', 9, 10), item('a', 8, 5)]);
+    expect(result).toEqual({ added: 0, updated: 0, kept: 2 });
+    expect(collection.get('a')?.level).toBe(1);
+    expect(collection.status('a')).toBe('synced');
+  });
+
+  test('all incluye las lápidas y list no', async () => {
+    const { collection } = await started();
+    await collection.put(item('a', 1, 10));
+    await collection.remove('a');
+    expect(collection.list()).toEqual([]);
+    expect(collection.all().map((r) => r.id)).toEqual(['a']);
+  });
+});

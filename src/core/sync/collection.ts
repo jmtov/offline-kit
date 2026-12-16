@@ -1,9 +1,10 @@
-import { applySync, nextUpdatedAt, recordStatus } from './merge';
+import { applySync, nextUpdatedAt, planMerge, recordStatus } from './merge';
 import type {
   Collection,
   CollectionOptions,
   CollectionState,
   LocalRecord,
+  MergeResult,
   SyncCursor,
   SyncFailure,
   SyncRecord,
@@ -157,6 +158,18 @@ export function createCollection<T extends SyncRecord>(
       const all = await store.readAll();
       records = new Map(all.map((record) => [record.id, record]));
       notify();
+    },
+    all() {
+      return [...records.values()].map((record) => record.data);
+    },
+    async merge(items) {
+      let result: MergeResult = { added: 0, updated: 0, kept: 0 };
+      await write((current) => {
+        const plan = planMerge((id) => current.get(id)?.data, items);
+        result = plan.result;
+        return plan.toWrite.map(pending);
+      });
+      return result;
     },
     get(id) {
       const data = records.get(id)?.data;

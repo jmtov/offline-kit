@@ -78,6 +78,15 @@ export type CollectionState = {
   rejected: number;
 };
 
+export type MergeResult = {
+  /** No existían aquí. */
+  added: number;
+  /** Reemplazaron una versión local más vieja. */
+  updated: number;
+  /** Lo local era igual o más reciente. */
+  kept: number;
+};
+
 export type CollectionOptions<T extends SyncRecord> = {
   store: SyncStore<T>;
   /** Sin remoto, la colección es solo local y no sale nada del equipo. */
@@ -98,6 +107,8 @@ export type Collection<T extends SyncRecord> = {
   /** Carga lo guardado. Hay que llamarlo antes de usarla. */
   start(): Promise<void>;
   get(id: string): T | undefined;
+  /** Todos, con las lápidas: es lo que se exporta, porque el borrado también tiene que viajar. */
+  all(): T[];
   /** Los vivos (sin lápida). Sin orden garantizado: la app ordena. */
   list(): T[];
   status(id: string): RecordStatus | undefined;
@@ -115,6 +126,12 @@ export type Collection<T extends SyncRecord> = {
   update(id: string, changes: Partial<T>): Promise<void>;
   /** Pone la lápida (`deletedAt`). */
   remove(id: string): Promise<void>;
+  /**
+   * Incorpora registros que vienen de otro lado (un archivo importado). Gana el más reciente por
+   * `updatedAt`; lo igual o más viejo se ignora. Lo incorporado queda pendiente, para que viaje al remoto.
+   * Si un id viene repetido, vale el más reciente.
+   */
+  merge(items: readonly T[]): Promise<MergeResult>;
   /** Una ida y vuelta con el remoto, de una en una; si piden otra en medio, se repite. No lanza. */
   sync(): Promise<void>;
   /** Avisa de cualquier cambio de registros o de estado. Devuelve cómo dejar de escuchar. */

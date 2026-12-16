@@ -18,6 +18,7 @@ Cubre la app (shell) y, con piezas aparte, los datos: leerlos, escribirlos o gua
 | `@enrique/offline-kit/solid` | `createOffline()` → `{ state, register, retry, search, apply }`. |
 | `@enrique/offline-kit/outbox` | Cola de escrituras para trabajar sin red: `createOutbox`, `createIndexedDbOutboxStore`, `createMemoryOutboxStore`. Envía en orden, deja a la vista lo rechazado o en conflicto. Ver [docs/outbox.md](docs/outbox.md). |
 | `@enrique/offline-kit/sync` | Colecciones que viven primero en el equipo, para datos de una persona: `createCollection`, `createIndexedDbSyncStore`, `createMemorySyncStore`. Último gana por `updatedAt`; el remoto (servidor, archivo, nube) es opcional. Ver [docs/sync.md](docs/sync.md). |
+| `@enrique/offline-kit/sync` (respaldo) | `buildBackup`, `parseBackup`, `previewBackup`, `applyBackup`, `createBackupLog`, `saveFile`: exportar e importar un archivo de respaldo, con validación y vista previa. |
 | `@enrique/offline-kit/solid/sync` | `createSyncCollection(opciones)`: la colección de `sync` para Solid. `list()`, `state()` y `statusOf(id)` son reactivos y sincroniza sola (al abrir, al volver a primer plano, al volver la red, con reintentos). |
 | `@enrique/offline-kit/cache` | Copias locales de lo que devuelve un API, para leerlo sin red: `createIndexedDbSnapshotStore`, `createMemorySnapshotStore`, `readThrough`, `scopedKey`. Ver [docs/cache.md](docs/cache.md). |
 

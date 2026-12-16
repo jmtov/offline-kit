@@ -80,7 +80,11 @@ La forma de `Remote.sync` es la del `POST /sync` de salud (`cursor` + `changes` 
 - **`manual`** (guardar ambas versiones y elegir) exigiría `baseRevision` en cada cambio y que el servidor rechace si no coincide. No se construye hasta que una colección real lo pida.
 - La política es **por colección**: registros que solo se agregan casi no chocan; ajustes y hábitos, último gana.
 
-## Exportar / importar (adaptador de archivo)
+## Exportar / importar (adaptador de archivo) — hecho (15 dic 2026)
+Código en `src/core/sync/`: `backup.ts` (`buildBackup`, `serializeBackup`, `parseBackup`, `previewBackup`, `applyBackup`), `backupLog.ts` (`createBackupLog`: fecha del último respaldo y aviso) y `saveFile.ts` (hoja de compartir o descarga). La colección suma `all()` (con lápidas, lo que se exporta) y `merge(items)` (último gana; lo incorporado queda pendiente y viaja al remoto, si lo hay).
+
+Flujo: `parseBackup(texto, spec)` **no toca nada**: valida cada registro (forma mínima + `validate` de la app), migra los de versión vieja con `migrate`, y rechaza lo de otra app, lo de una versión más nueva y lo que pesa más de 20 MB. `previewBackup` cuenta «nuevos / actualizados / se quedan / inválidos» sin aplicar, con la misma regla que `merge` (`planMerge`). `applyBackup` incorpora. Lo inválido se descarta registro a registro y no tumba el archivo.
+
 Mismas reglas que el remoto: importar = aplicar cambios de «otro dispositivo» con la política de la colección.
 
 ```jsonc
@@ -137,7 +141,15 @@ Sin `remote`, **no sale nada del equipo**. Conectar un servidor o exportar es un
 4. **Adaptador Solid:** el kit expone la lista y el estado como señales; los memos por tipo son de cada app.
 5. **Cursor del archivo:** al importar se aplican todos los registros y LWW descarta los viejos; son pocos.
 
-## Sin servidor: cifrado y transportes (5 dic 2026)
+## Sin servidor: decisión del 15 dic 2026
+Meta: **que nadie tenga que crear una cuenta** (ni en un servidor propio ni en Drive o Dropbox). Cambia el plan de transportes:
+1. **Archivo** (hecho arriba): exportar e importar por la hoja de compartir (AirDrop, Archivos). Es manual, asíncrono y no depende de nada. También es el respaldo del modo solo-local.
+2. **WebRTC directo con QR** (siguiente): los dos dispositivos abiertos a la vez, señalización por QR (oferta y respuesta, sin servidor), canal cifrado por DTLS. En la misma red WiFi no necesita nada más; entre redes distintas hace falta un STUN (público y sin estado) y, a veces, TURN. Cabe como un `Remote` con un cursor por dispositivo, apoyado en `updatedAt`. Limitación: **no es asíncrono** (Safari no corre en segundo plano): hay que abrir los dos.
+3. **El servidor de casita como relay** (opcional, más adelante): ya existe y sincroniza hoy; no es «sin servidor» pero tampoco pide cuentas externas.
+
+Drive/Dropbox quedan descartados por ahora (exigían una app OAuth propia y una cuenta de la persona). Lo de abajo sobre cifrado de espacio y nube se conserva como referencia: el cifrado de extremo a extremo solo importaría con un relay que guarde datos.
+
+## Sin servidor: cifrado y transportes (5 dic 2026, reemplazado en parte arriba)
 Meta de salud: usar la app sin cuentas ni servidor y sincronizar entre los dispositivos de una persona. Detalle y orden en `salud/docs/planes.md`. Para el kit:
 - **Sync asíncrono** (no hace falta tener los dos dispositivos abiertos a la vez) exige algo que guarde los cambios en medio: un relay o la nube de la persona. WebRTC directo queda descartado.
 - **Un `Remote` más:** la nube de la persona (Google Drive `appDataFolder` o Dropbox), con un archivo de log por dispositivo para no escribir el mismo archivo desde dos lados. Costo cero para quien publica la app. Un relay tonto (Cloudflare Worker + DO) queda como segundo transporte, solo si hay razón para pagarlo.

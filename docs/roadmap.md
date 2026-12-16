@@ -51,7 +51,9 @@ Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas 
 - **Qué:** reemplazar `entry.db.ts`/`entry.store.ts` por el kit, **sin cambiar comportamiento**. La única prueba de sync del cliente de salud es `sync.utils.test.ts` (`applySync`); `entry.store.ts` y `entry.db.ts` no tienen pruebas, así que **antes de moverlos hay que escribirlas** para fijar el comportamiento actual. Con eso, las pruebas siguen pasando solo con cambios de imports.
 - **Riesgo:** hay datos reales en los dispositivos. Probar a ojo la ida y vuelta (iPhone offline → Mac) como el 4 dic, y no tocar el nombre de la base (`salud-<userId>`) ni sus almacenes sin migración.
 
-### 5. Exportar / importar (adaptador de archivo)
+### 5. Exportar / importar (adaptador de archivo) — **hecho (15 dic 2026, `v0.5.0`)**
+_Ver [sync.md](sync.md#exportar--importar-adaptador-de-archivo--hecho-15-dic-2026)._ Falta la UI en salud (hoja de respaldo en Ajustes). Original:
+
 - **Qué:** la fase 3 de `sync.md`: JSON versionado, validación, vista previa («12 nuevos, 3 actualizados»), fecha del último respaldo.
 - **Entrada no confiable:** validar cada registro y limitar el tamaño.
 
@@ -64,6 +66,9 @@ Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas 
 - Repo privado `jmtov/offline-kit` con tags (`v0.1.0`, `v0.1.1`); se instala con `github:jmtov/offline-kit#vX`. Sirve en esta Mac (SSH); **un CI sin credenciales no lo bajaría**: si hace falta, un token de solo lectura o volver el repo público.
 - Lo que se aprendió: Node no ejecuta `.ts` dentro de `node_modules`, así que `./vite` y `./build` se compilan a `dist/` (versionado, con `.d.ts`). Con `bun link` esto no se veía.
 - Pendiente: un chequeo de que `dist/` esté al día con `src/build/` (hoy depende de acordarse de `bun run build`).
+
+### 7b. WebRTC con QR (sync entre dispositivos sin servidor ni cuenta)
+Ver «Decisión del 15 dic 2026» en [sync.md](sync.md). Sin empezar.
 
 ### 8. Cifrado del archivo (opcional, al final)
 Web Crypto, AES-GCM con contraseña. Es lo más fácil de hacer mal: revisarlo con cuidado.

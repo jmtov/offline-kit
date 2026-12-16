@@ -9,6 +9,8 @@ Desde GitHub, con tag (repo privado: se baja por tu SSH, así que sirve en tu Ma
 
 ```sh
 npm install "@enrique/offline-kit@github:jmtov/offline-kit#v0.1.1"   # o bun add
+# con bun, el repo es privado y `github:` baja el tarball por la API (404): usar
+#   "@enrique/offline-kit": "git+ssh://git@github.com/jmtov/offline-kit.git#v0.4.0"
 ```
 
 Dos cosas que importan al instalarlo así:
