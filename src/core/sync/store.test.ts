@@ -89,3 +89,45 @@ test('IndexedDB: dos bases con distinto nombre no se mezclan', async () => {
   await ana.write([record('a')]);
   expect(await luis.readAll()).toEqual([]);
 });
+
+describe('IndexedDB con `codec`', () => {
+  // la forma de una base que ya existía: el dato va en `entry`, no en `data`
+  type Legacy = {
+    id: string;
+    entry: Item;
+    pending: boolean;
+    rejected: string | null;
+  };
+  const codec = {
+    encode: (r: LocalRecord<Item>): Legacy => ({
+      id: r.id,
+      entry: r.data,
+      pending: r.pending,
+      rejected: r.rejected,
+    }),
+    decode: (stored: unknown): LocalRecord<Item> => {
+      const legacy = stored as Legacy;
+      return {
+        id: legacy.id,
+        data: legacy.entry,
+        pending: legacy.pending,
+        rejected: legacy.rejected,
+      };
+    },
+  };
+
+  test('lee lo que otra forma dejó guardada y escribe en esa misma forma', async () => {
+    const factory = new IDBFactory();
+    const store = createIndexedDbSyncStore<Item>({ name: 'x', factory, codec });
+    await store.write([record('a', 3)]);
+
+    // por debajo, en IndexedDB, está con la forma vieja
+    const raw = createIndexedDbSyncStore<Item>({ name: 'x', factory });
+    const [stored] = (await raw.readAll()) as unknown as Legacy[];
+    expect(stored?.entry).toEqual(record('a', 3).data);
+    expect('data' in (stored as object)).toBe(false);
+
+    const [back] = await store.readAll();
+    expect(back).toEqual(record('a', 3));
+  });
+});

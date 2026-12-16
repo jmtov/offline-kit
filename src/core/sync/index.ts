@@ -4,7 +4,7 @@
  * No sabe de hábitos ni de síntomas: la app dice qué guarda, cómo valida y adónde envía.
  */
 export { createCollection } from './collection';
-export { createIndexedDbSyncStore } from './indexeddb';
+export { createIndexedDbSyncStore, type RecordCodec } from './indexeddb';
 export { createMemorySyncStore } from './memory';
 export { applySync, nextUpdatedAt, recordStatus } from './merge';
 export {
