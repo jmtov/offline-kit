@@ -73,6 +73,15 @@ export {
   createAnswerRelay,
   type RelayChannelLike,
 } from './peer/relay';
+export {
+  type Mailbox,
+  type MailboxSlot,
+  type Reconnection,
+  type ReconnectOptions,
+  type ReconnectProgress,
+  reconnectPeer,
+} from './peer/rendezvous';
+export { agreeSecret, type PeerRole } from './peer/secret';
 export { runPeerSync } from './peer/session';
 export type {
   Digest,

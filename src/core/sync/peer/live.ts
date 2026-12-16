@@ -12,9 +12,13 @@ import type {
   PeerSpec,
 } from './types';
 
+const DEFAULT_HEARTBEAT_MS = 5_000;
+
 export type PeerLiveOptions = PeerSessionOptions & {
   /** Llegaron cambios del otro, ya incorporados (después de la primera ronda). */
   onReceive?: (result: MergeResult, collection: string) => void;
+  /** Cada cuánto mandar un latido; sin nada del otro en tres latidos, se da por caída. 5 s; 0 lo apaga. */
+  heartbeatMs?: number;
   /** La conexión viva terminó sola (se cayó o llegó algo inválido). No se llama con `stop`. */
   onEnd?: (error: PeerError) => void;
 };
@@ -46,6 +50,8 @@ export function startPeerLive(options: PeerLiveOptions): PeerLive {
   let live = false;
   let stopped = false;
   let queue: Promise<void> = Promise.resolve();
+  const beatMs = options.heartbeatMs ?? DEFAULT_HEARTBEAT_MS;
+  let lastSeen = 0;
 
   const stop = () => {
     stopped = true;
@@ -79,6 +85,28 @@ export function startPeerLive(options: PeerLiveOptions): PeerLive {
     }
   }
 
+  /** Un canal muerto (iOS en segundo plano) no siempre avisa: se nota porque deja de llegar el latido. */
+  function startHeartbeat() {
+    if (beatMs <= 0) return;
+    lastSeen = Date.now();
+    let lastTick = lastSeen;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      // si el propio reloj estuvo congelado, se le da al otro un plazo nuevo
+      if (now - lastTick > beatMs * 2) lastSeen = now;
+      lastTick = now;
+      if (now - lastSeen > beatMs * 3) {
+        return end('timeout', 'El otro dispositivo dejó de responder.');
+      }
+      try {
+        channel.send(encodeMessage({ type: 'ping' }));
+      } catch {
+        lost();
+      }
+    }, beatMs);
+    stops.push(() => clearInterval(timer));
+  }
+
   function push() {
     if (!live) return;
     for (const [name, theirs] of known) {
@@ -99,6 +127,7 @@ export function startPeerLive(options: PeerLiveOptions): PeerLive {
     const parsed = parseMessage(text, spec);
     if (!parsed.ok) return end(parsed.error.code, parsed.error.message);
     const { message } = parsed;
+    if (message.type === 'ping') return;
     if (message.type !== 'records') {
       return end('unexpected', 'Llegó un mensaje fuera de lugar.');
     }
@@ -119,6 +148,7 @@ export function startPeerLive(options: PeerLiveOptions): PeerLive {
     live = true;
     stops.push(
       channel.onMessage((text) => {
+        lastSeen = Date.now();
         queue = queue
           .then(() => (stopped ? undefined : handle(text)))
           .catch(() => end('failed', 'La sincronización falló.'));
@@ -129,6 +159,7 @@ export function startPeerLive(options: PeerLiveOptions): PeerLive {
       signal.addEventListener('abort', stop, { once: true });
       stops.push(() => signal.removeEventListener('abort', stop));
     }
+    startHeartbeat();
     // Lo que cambió aquí mientras corría la primera ronda.
     push();
     return result;

@@ -1,6 +1,7 @@
 import { isObject, shapeProblem } from '../shape';
 import type { SyncRecord } from '../types';
 import {
+  MAX_DEVICE_CHARS,
   MAX_DIGEST_ENTRIES,
   MAX_MESSAGE_CHARS,
   PEER_PROTOCOL_VERSION,
@@ -70,10 +71,11 @@ export function parseMessage(text: string, spec: PeerSpec): PeerParseResult {
   }
 
   if (raw.type === 'hello') {
-    const { version, app, collections } = raw;
+    const { version, app, collections, device } = raw;
     if (
       typeof version !== 'number' ||
       typeof app !== 'string' ||
+      (device !== undefined && typeof device !== 'string') ||
       !Array.isArray(collections) ||
       !collections.every((name) => typeof name === 'string')
     ) {
@@ -81,9 +83,17 @@ export function parseMessage(text: string, spec: PeerSpec): PeerParseResult {
     }
     return {
       ok: true,
-      message: { type: 'hello', version, app, collections },
+      message: {
+        type: 'hello',
+        version,
+        app,
+        collections,
+        ...(device && { device: device.slice(0, MAX_DEVICE_CHARS) }),
+      },
     };
   }
+
+  if (raw.type === 'ping') return { ok: true, message: { type: 'ping' } };
 
   if (raw.type === 'done') {
     const { received } = raw;
@@ -142,6 +152,7 @@ export const helloOf = (spec: PeerSpec): PeerMessage => ({
   type: 'hello',
   version: PEER_PROTOCOL_VERSION,
   app: spec.app,
+  ...(spec.device && { device: spec.device }),
   collections: Object.keys(spec.collections),
 });
 

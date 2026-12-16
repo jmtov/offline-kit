@@ -144,6 +144,25 @@ describe('startPeerLive', () => {
     expect(ended.map((error) => error.code)).toEqual(['unexpected']);
   });
 
+  test('los latidos mantienen la conexión', async () => {
+    const channels = createChannelPair();
+    const ended: PeerError[] = [];
+    const patch = {
+      heartbeatMs: 5,
+      onEnd: (error: PeerError) => ended.push(error),
+    };
+    const liveA = startPeerLive(options(channels.a, await device(), patch));
+    const liveB = startPeerLive(options(channels.b, await device(), patch));
+    await Promise.all([liveA.ready, liveB.ready]);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(ended).toEqual([]);
+    liveA.stop();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    // `a` calló sin cerrar el canal: `b` lo nota
+    expect(ended.map((error) => error.code)).toEqual(['timeout']);
+    liveB.stop();
+  });
+
   test('tras `stop` no manda ni recibe', async () => {
     const { a, b, liveA, ended } = await connected();
     liveA.stop();

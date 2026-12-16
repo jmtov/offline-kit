@@ -46,6 +46,7 @@ export function runPeerSync(
   const names = Object.keys(options.collections);
   const spec: PeerSpec = {
     app: options.app,
+    device: options.device,
     collections: Object.fromEntries(
       names.map((name) => [
         name,
@@ -66,6 +67,7 @@ export function runPeerSync(
     let sentDone = false;
     let sentCount = 0;
     let invalid = 0;
+    let theirDevice: string | undefined;
     let queue: Promise<void> = Promise.resolve();
     const stops: (() => void)[] = [];
 
@@ -126,6 +128,7 @@ export function runPeerSync(
         invalid,
         sent: sentCount,
         theirReceived,
+        ...(theirDevice && { theirDevice }),
       });
     };
 
@@ -134,12 +137,15 @@ export function runPeerSync(
       const parsed = parseMessage(text, spec);
       if (!parsed.ok) return fail(parsed.error.code, parsed.error.message);
       const { message } = parsed;
+      // el otro puede estar ya en la conexión viva; no cuenta como parte de la ronda
+      if (message.type === 'ping') return;
 
       if (message.type === 'hello') {
         if (states) return fail('unexpected', 'El saludo llegó dos veces.');
         const checked = checkHello(message, spec);
         if (!checked.ok) return fail(checked.error.code, checked.error.message);
         states = new Map();
+        theirDevice = message.device;
         for (const name of checked.collections) {
           const entry = options.collections[name];
           if (!entry) continue;

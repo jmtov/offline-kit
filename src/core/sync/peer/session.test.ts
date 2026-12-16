@@ -59,6 +59,18 @@ function errorCode(result: PeerResult) {
   return result.error.code;
 }
 
+describe('nombre del dispositivo', () => {
+  test('cada lado recibe el del otro', async () => {
+    const { a, b } = createChannelPair();
+    const [first, second] = await Promise.all([
+      runPeerSync(side(a, await device(), { device: 'Safari en iPhone' })),
+      runPeerSync(side(b, await device(), { device: 'x'.repeat(200) })),
+    ]);
+    expect(first.ok && first.theirDevice).toBe('x'.repeat(60));
+    expect(second.ok && second.theirDevice).toBe('Safari en iPhone');
+  });
+});
+
 describe('runPeerSync', () => {
   test('los dos terminan iguales y cada uno sabe cuántos recibió', async () => {
     const a = await device([

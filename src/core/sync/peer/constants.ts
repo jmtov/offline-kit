@@ -15,3 +15,6 @@ export const PAIRING_VERSION = 1;
 
 /** Tamaño máximo del texto pegado que se examina. Los reales miden ~650 caracteres. */
 export const MAX_PAIRING_CHARS = 50_000;
+
+/** Largo máximo del nombre de un dispositivo; lo que pase se corta. */
+export const MAX_DEVICE_CHARS = 60;

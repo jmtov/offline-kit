@@ -6,7 +6,7 @@ Estado al 15 dic 2026 (pasos 3, 4 y 5 hechos; WebRTC es lo siguiente). Cómo fun
 
 | Qué | Estado |
 |---|---|
-| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`, remoto privado `github.com/jmtov/offline-kit`, tag **`v0.6.0`** (sync, disparadores, adaptador de Solid, exportar/importar, sync directo entre dispositivos por WebRTC: protocolo, sesión, conexión y emparejado y conexión viva). `bun run check`: 308 pruebas. |
+| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`, remoto privado `github.com/jmtov/offline-kit`, tag **`v0.7.0`** (sync, disparadores, adaptador de Solid, exportar/importar, sync directo entre dispositivos por WebRTC: protocolo, sesión, conexión, emparejado, conexión viva y reconexión). `bun run check`: 321 pruebas. |
 | `colaboradocs` (`~/Code/Personal/colaboradocs`) | Rama `offline-kit`, **sin push ni PR**. Usa el kit por `github:jmtov/offline-kit#v0.1.1` (segundo consumidor real, instalado desde GitHub). Probado en `vite preview`; iPhone pendiente. |
 | `salud` (`~/Code/Personal/salud`) | `main`. Usa el kit por `git+ssh://git@github.com/jmtov/offline-kit.git#v0.5.0` (con `github:` bun da 404: repo privado). Si `bun install` dice «no commit matching», traer los tags a la caché: `git -C ~/.bun/install/cache/87eb634f9234d964.git fetch --tags origin`. |
 | Desplegado en casita | **15 dic 2026:** salud con sync sobre el kit `v0.5.0` y Ajustes → Respaldo, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy`; exige árbol limpio. |
@@ -67,8 +67,8 @@ _Ver [sync.md](sync.md#exportar--importar-adaptador-de-archivo--hecho-15-dic-202
 - Lo que se aprendió: Node no ejecuta `.ts` dentro de `node_modules`, así que `./vite` y `./build` se compilan a `dist/` (versionado, con `.d.ts`). Con `bun link` esto no se veía.
 - Pendiente: un chequeo de que `dist/` esté al día con `src/build/` (hoy depende de acordarse de `bun run build`).
 
-### 7b. WebRTC (sync entre dispositivos sin servidor ni cuenta) — **hecho** (v0.6.0)
-Diseño, estado y lo siguiente (emparejado recordado) en [webrtc.md](webrtc.md).
+### 7b. WebRTC (sync entre dispositivos sin servidor ni cuenta) — **hecho** (v0.7.0)
+Diseño y estado, con el emparejado recordado, en [webrtc.md](webrtc.md).
 
 ### 8. Cifrado del archivo (opcional, al final)
 Web Crypto, AES-GCM con contraseña. Es lo más fácil de hacer mal: revisarlo con cuidado.

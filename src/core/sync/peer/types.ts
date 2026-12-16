@@ -13,6 +13,8 @@ export type PeerMessage =
       type: 'hello';
       version: number;
       app: string;
+      /** Cómo se presenta este dispositivo, para que la persona lo reconozca. */
+      device?: string;
       /** Las colecciones que este lado sabe sincronizar. */
       collections: string[];
     }
@@ -25,6 +27,8 @@ export type PeerMessage =
       records: SyncRecord[];
       last: boolean;
     }
+  /** Latido de la conexión viva: «sigo aquí». */
+  | { type: 'ping' }
   /** Cuántos registros recibió y aplicó quien lo envía. */
   | { type: 'done'; received: number };
 
@@ -58,6 +62,7 @@ export type PeerParseResult =
 /** Qué sabe esta app sincronizar y cómo reconoce un registro suyo. */
 export type PeerSpec = {
   app: string;
+  device?: string;
   collections: Record<string, { validate: (record: unknown) => boolean }>;
   /** 20 M de caracteres por omisión. */
   maxChars?: number;
@@ -73,6 +78,8 @@ export type PeerCollection = {
 
 export type PeerSessionOptions = {
   app: string;
+  /** Nombre de este dispositivo; el otro lo recibe en `theirDevice`. */
+  device?: string;
   channel: PeerChannel;
   /** Una por nombre; el nombre viaja en los mensajes, así que los dos lados lo usan igual. */
   collections: Record<
@@ -101,5 +108,7 @@ export type PeerResult =
       sent: number;
       /** Registros que el otro dice haber incorporado. */
       theirReceived: number;
+      /** Cómo se presentó el otro. No es de fiar: solo para mostrarlo. */
+      theirDevice?: string;
     }
   | { ok: false; error: PeerError };
