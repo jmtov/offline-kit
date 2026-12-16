@@ -1,15 +1,15 @@
 # Plan para retomar
 
-Estado al 11 dic 2026 (colaboradocs y paso 7 al final). Cómo funciona lo hecho: [architecture.md](architecture.md). Diseño del guardado local y la sincronización: [sync.md](sync.md). Cómo adoptarlo: [integration.md](integration.md).
+Estado al 15 dic 2026 (pasos 3, 4 y 5 hechos; WebRTC es lo siguiente). Cómo funciona lo hecho: [architecture.md](architecture.md). Diseño del guardado local y la sincronización: [sync.md](sync.md). Cómo adoptarlo: [integration.md](integration.md).
 
 ## Dónde quedó todo
 
 | Qué | Estado |
 |---|---|
-| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`, remoto privado `github.com/jmtov/offline-kit`, tag `v0.1.1`. `bun run check`: 59 pruebas. |
+| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`, remoto privado `github.com/jmtov/offline-kit`, tag **`v0.5.0`** (sync, disparadores, adaptador de Solid, exportar/importar). `bun run check`: 220 pruebas. |
 | `colaboradocs` (`~/Code/Personal/colaboradocs`) | Rama `offline-kit`, **sin push ni PR**. Usa el kit por `github:jmtov/offline-kit#v0.1.1` (segundo consumidor real, instalado desde GitHub). Probado en `vite preview`; iPhone pendiente. |
-| `salud` (`~/Code/Personal/salud`) | Rama `offline-kit` (sale de `symptoms`), 6 commits, **sin merge**. Usa el kit por `link:@enrique/offline-kit` (`bun link` global). |
-| Desplegado en casita | Salud con el kit, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy` desde la rama; exige árbol limpio. |
+| `salud` (`~/Code/Personal/salud`) | `main`. Usa el kit por `git+ssh://git@github.com/jmtov/offline-kit.git#v0.5.0` (con `github:` bun da 404: repo privado). Si `bun install` dice «no commit matching», traer los tags a la caché: `git -C ~/.bun/install/cache/87eb634f9234d964.git fetch --tags origin`. |
+| Desplegado en casita | **15 dic 2026:** salud con sync sobre el kit `v0.5.0` y Ajustes → Respaldo, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy`; exige árbol limpio. |
 | https en casita | Caddy con `tls internal` (CA propia, `Caddy Local Authority - 2026 ECC Root`). Perfil instalado en la Mac y en el iPhone de Enrique. El bloque `http://salud.casita.lan` sigue, a propósito. |
 | Servidores locales | Ninguno corriendo. Salud: `dev:web` o `vite preview`, ambos en el 4217 (uno u otro); la API local, en el 8787. |
 
@@ -67,8 +67,8 @@ _Ver [sync.md](sync.md#exportar--importar-adaptador-de-archivo--hecho-15-dic-202
 - Lo que se aprendió: Node no ejecuta `.ts` dentro de `node_modules`, así que `./vite` y `./build` se compilan a `dist/` (versionado, con `.d.ts`). Con `bun link` esto no se veía.
 - Pendiente: un chequeo de que `dist/` esté al día con `src/build/` (hoy depende de acordarse de `bun run build`).
 
-### 7b. WebRTC con QR (sync entre dispositivos sin servidor ni cuenta)
-Ver «Decisión del 15 dic 2026» en [sync.md](sync.md). Sin empezar.
+### 7b. WebRTC con QR (sync entre dispositivos sin servidor ni cuenta) — **siguiente**
+Diseño y decisiones abiertas en [webrtc.md](webrtc.md). Sin código.
 
 ### 8. Cifrado del archivo (opcional, al final)
 Web Crypto, AES-GCM con contraseña. Es lo más fácil de hacer mal: revisarlo con cuidado.
