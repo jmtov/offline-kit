@@ -62,6 +62,9 @@ La UI la pone la app, a partir de `offline.state`:
 
 **Desarrollo (`vite dev`):** el service worker no corre (el caché estorbaría al HMR). Además, el plugin responde en `/sw.js` con un service worker de **limpieza**: si probaste con `vite preview` en el mismo origen y quedó uno instalado, el navegador lo reemplaza solo en la siguiente navegación, borra los cachés `<prefix>-*`, se desregistra y recarga. No hay que limpiar nada a mano al volver a desarrollar.
 
+## 3b. `solid-js` único
+El adaptador de Solid usa señales: si el kit y la app cargan **dos copias** de `solid-js`, las señales no se ven entre sí y la UI no reacciona (sin error). Con el kit instalado desde GitHub `solid-js` es una dependencia par y hay una sola copia; con `bun link` el kit trae la suya, y Vite lo arregla con `resolve.dedupe: ['solid-js']` pero `bun test` no. Por eso salud prueba contra el kit instalado, no enlazado.
+
 ## 4. Quitar lo anterior
 - Borrar el `public/sw.js` escrito a mano (el generado lo sobrescribe de todos modos) y su `navigator.serviceWorker.register(...)`: ahora lo hace `register()`.
 - Si el SW viejo hacía algo más (push, etc.), moverlo a `extra`. Conviene dejarlo en un archivo propio y leerlo en el build:

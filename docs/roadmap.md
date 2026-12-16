@@ -44,7 +44,10 @@ Tabla y decisiones en `sync.md`. Pruebas de `entry.db` y `entry.store` escritas 
 - **Qué:** `@enrique/offline-kit/outbox`: cola persistente de operaciones, en orden, con estados `pending | sending | rejected | conflict`. Ver [outbox.md](outbox.md). Para la fase 2 de `colaboradocs`.
 - **Falta:** nada. `colaboradocs` lo consume desde el 15 dic 2026 (servidor con versión y 409, idempotencia por id de cliente, bandeja «Cambios pendientes» con tu cambio frente a lo vigente) y lo probó con dos dispositivos.
 
-### 4. Salud pasa a usar el kit para sync
+### 4. Salud pasa a usar el kit para sync — **hecho en el árbol de salud (15 dic 2026), sin commit y sin probar a ojo**
+- **Cómo quedó:** `entry.store.ts` es una capa delgada sobre `createSyncCollection` (misma API para las pantallas). Salud conserva `entry.remote.ts` (HTTP + `classify`), `entry.codec.ts` (la base sigue con el dato en `entry`: sin migración, y una versión anterior de la app la lee) y `entry.database.ts`. Se borraron `entry.db.ts` y `sync.utils.ts`; sus pruebas ya las cubre el kit. Los disparadores siguen en `useSignedIn` (comprueban la sesión antes del primer sync).
+- **Falta:** probar a ojo la ida y vuelta (iPhone sin red → Mac) y que la base existente de un dispositivo se abre sin perder nada; instalar el kit desde el tag en vez de `link:` (ver abajo).
+- **Original:**
 - **Qué:** reemplazar `entry.db.ts`/`entry.store.ts` por el kit, **sin cambiar comportamiento**. La única prueba de sync del cliente de salud es `sync.utils.test.ts` (`applySync`); `entry.store.ts` y `entry.db.ts` no tienen pruebas, así que **antes de moverlos hay que escribirlas** para fijar el comportamiento actual. Con eso, las pruebas siguen pasando solo con cambios de imports.
 - **Riesgo:** hay datos reales en los dispositivos. Probar a ojo la ida y vuelta (iPhone offline → Mac) como el 4 dic, y no tocar el nombre de la base (`salud-<userId>`) ni sus almacenes sin migración.
 
