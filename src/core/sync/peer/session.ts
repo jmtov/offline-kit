@@ -2,6 +2,7 @@ import type { MergeResult } from '../types';
 import { chunkBy } from './chunk';
 import { MAX_DIGEST_ENTRIES } from './constants';
 import { diffAgainst, digestOf } from './digest';
+import { noteKnown, type PeerKnown, versionsOf } from './known';
 import { checkHello, encodeMessage, helloOf, parseMessage } from './message';
 import type {
   PeerCollection,
@@ -13,7 +14,7 @@ import type {
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 /** Un `RTCDataChannel` de Safari admite ~256 KB por mensaje; con UTF-8 de hasta 3 bytes por carácter, 60 000 queda debajo. */
-const DEFAULT_CHUNK_CHARS = 60_000;
+export const DEFAULT_CHUNK_CHARS = 60_000;
 /** Lo que pesa un par `[id,fecha]` además del id: corchetes, comas, comillas y la fecha. */
 const PAIR_OVERHEAD = 24;
 
@@ -34,8 +35,13 @@ type CollectionState = {
  *
  * Si algo sale mal, lo ya incorporado se queda (`merge` es idempotente: repetir no daña). El otro lado
  * no recibe aviso del error y espera su propio tiempo de espera.
+ *
+ * `known` se va llenando con lo que se sabe que el otro tiene (ver `known.ts`).
  */
-export function runPeerSync(options: PeerSessionOptions): Promise<PeerResult> {
+export function runPeerSync(
+  options: PeerSessionOptions,
+  known?: PeerKnown,
+): Promise<PeerResult> {
   const { channel, signal } = options;
   const names = Object.keys(options.collections);
   const spec: PeerSpec = {
@@ -137,6 +143,7 @@ export function runPeerSync(options: PeerSessionOptions): Promise<PeerResult> {
         for (const name of checked.collections) {
           const entry = options.collections[name];
           if (!entry) continue;
+          known?.set(name, new Map());
           states.set(name, {
             collection: entry.collection,
             theirDigest: new Map(),
@@ -198,9 +205,11 @@ export function runPeerSync(options: PeerSessionOptions): Promise<PeerResult> {
           return fail('bad-digest', 'El resumen es demasiado grande.');
         }
         if (!message.last) return;
+        noteKnown(known, message.collection, state.theirDigest);
         state.digestDone = true;
         const missing = diffAgainst(state.theirDigest, state.collection.all());
         sentCount += missing.length;
+        noteKnown(known, message.collection, versionsOf(missing));
         const chunks = chunkBy(
           missing,
           (record) => JSON.stringify(record).length,
@@ -225,6 +234,7 @@ export function runPeerSync(options: PeerSessionOptions): Promise<PeerResult> {
         return fail('unexpected', 'Los registros llegaron completos antes.');
       }
       invalid += message.invalid;
+      noteKnown(known, message.collection, versionsOf(message.records));
       try {
         const result = await state.collection.merge(message.records);
         state.received.added += result.added;

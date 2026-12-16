@@ -51,6 +51,11 @@ export { PEER_PROTOCOL_VERSION } from './peer/constants';
 export { diffAgainst, digestOf } from './peer/digest';
 export { checkDescription, sdpFingerprint } from './peer/fingerprint';
 export {
+  type PeerLive,
+  type PeerLiveOptions,
+  startPeerLive,
+} from './peer/live';
+export {
   checkHello,
   encodeMessage,
   helloOf,
