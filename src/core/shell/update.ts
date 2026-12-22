@@ -1,5 +1,6 @@
 import { APPLY_TIMEOUT_MS } from './constants';
 import { stateAfterSearch } from './controller.utils';
+import { isRunningVersion } from './running';
 import type { ControllerContext, WorkerLike } from './types';
 
 /** Buscar una versión nueva y pasar a ella. */
@@ -26,6 +27,7 @@ export function createUpdate(context: ControllerContext) {
   async function search() {
     const { registration } = state;
     if (!registration) return;
+    state.searched = true;
     change({ check: 'checking' });
     try {
       await registration.update();
@@ -33,11 +35,14 @@ export function createUpdate(context: ControllerContext) {
       change({ check: 'failed' });
       return;
     }
-    change(stateAfterSearch(registration, state.update));
+    const { waiting } = registration;
+    const same = waiting ? await isRunningVersion(context, waiting) : false;
+    change(stateAfterSearch(registration, state.update, same));
   }
 
   /** Al volver a la app o recuperar la conexión: sin decir nada si no hay novedades. */
   function refresh() {
+    state.searched = false;
     state.registration?.update().catch(() => {});
   }
 

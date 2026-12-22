@@ -156,6 +156,7 @@ describe('a new version', () => {
     const next = app.found();
     expect(app.state).toMatchObject({ update: false, check: 'downloading' });
     next.become('installed');
+    await Bun.sleep(0);
     expect(app.state).toMatchObject({ update: true, check: 'idle' });
     expect(app.control.reloads).toBe(0);
   });
@@ -216,6 +217,7 @@ describe('a new version', () => {
     const app = running();
     await app.controller.start();
     app.takeControl();
+    await Bun.sleep(0);
     expect(app.state.update).toBe(true);
     expect(app.control.reloads).toBe(0);
     app.controller.apply();
@@ -230,6 +232,62 @@ describe('a new version', () => {
     app.control.offline = true;
     await app.controller.search();
     expect(app.state.check).toBe('failed');
+  });
+});
+
+describe('an identical copy of the running version', () => {
+  const running = (waiting?: WorkerLike) => {
+    const app = setup({
+      active: fakeWorker('activated'),
+      controlled: true,
+      waiting,
+    });
+    app.control.version = 'abc123';
+    return app;
+  };
+
+  test('waiting on opening is neither announced nor applied', async () => {
+    const waiting = fakeWorker('installed');
+    const app = running(waiting);
+    await app.controller.start();
+    expect(app.state.update).toBe(false);
+    expect(waiting.sent).toEqual([]);
+    await app.controller.search();
+    expect(app.state).toMatchObject({ update: false, check: 'latest' });
+  });
+
+  test('that finishes installing is not announced', async () => {
+    const app = running();
+    await app.controller.start();
+    app.found().become('installed');
+    await Bun.sleep(0);
+    expect(app.state).toMatchObject({ update: false, check: 'idle' });
+  });
+
+  test('found by searching answers that this is the latest', async () => {
+    const app = running();
+    await app.controller.start();
+    await app.controller.search();
+    app.found().become('installed');
+    await Bun.sleep(0);
+    expect(app.state).toMatchObject({ update: false, check: 'latest' });
+  });
+
+  test('taking control is not announced', async () => {
+    const app = running();
+    await app.controller.start();
+    app.takeControl();
+    await Bun.sleep(0);
+    expect(app.state.update).toBe(false);
+  });
+
+  test('is told apart from a different one, which is announced', async () => {
+    const app = running();
+    await app.controller.start();
+    app.control.version = 'def456';
+    app.found().become('installed');
+    await Bun.sleep(0);
+    expect(app.state.update).toBe(true);
   });
 });
 

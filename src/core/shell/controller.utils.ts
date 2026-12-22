@@ -22,8 +22,12 @@ export function isBeingReplaced(
 export function stateAfterSearch(
   registration: RegistrationLike,
   alreadyUpdated: boolean,
+  /** La que está en espera es la misma versión que corre: no cuenta. */
+  sameWaiting = false,
 ): Partial<OfflineState> {
-  if (registration.waiting) return { update: true, check: 'idle' };
+  if (registration.waiting && !sameWaiting) {
+    return { update: true, check: 'idle' };
+  }
   if (registration.installing) return { check: 'downloading' };
   return { check: alreadyUpdated ? 'idle' : 'latest' };
 }

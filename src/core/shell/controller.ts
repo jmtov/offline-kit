@@ -1,5 +1,6 @@
 /** Registra el service worker y sigue la copia y las versiones nuevas. Sin DOM ni reactividad. */
 
+import { isRunningVersion } from './running';
 import type {
   ControllerContext,
   ControllerEnvironment,
@@ -29,6 +30,7 @@ export function createOfflineController(environment: ControllerEnvironment) {
     update: false,
     requested: false,
     listening: false,
+    searched: false,
   };
   const context: ControllerContext = {
     ...environment,
@@ -38,11 +40,17 @@ export function createOfflineController(environment: ControllerEnvironment) {
       environment.change(changes);
     },
   };
-  const { workers, reload, change } = context;
+  const { workers, reload, readVersion, change } = context;
 
   const verify = createVerify(context);
   const watch = createWatch(context, verify);
   const { takeOver, apply, search, refresh } = createUpdate(context);
+
+  async function announceTakeOver() {
+    const active = state.registration?.active;
+    if (active && (await isRunningVersion(context, active))) return;
+    change({ update: true });
+  }
 
   async function start() {
     if (!workers) {
@@ -57,7 +65,7 @@ export function createOfflineController(environment: ControllerEnvironment) {
       workers.addEventListener('controllerchange', () => {
         if (state.requested) reload();
         // Otra pestaña aplicó la versión nueva: esta sigue con la anterior hasta recargar.
-        else if (controlled) change({ update: true });
+        else if (controlled) void announceTakeOver();
         controlled = true;
       });
     }
@@ -69,11 +77,13 @@ export function createOfflineController(environment: ControllerEnvironment) {
       return;
     }
     state.registration = current;
+    if (current.active) state.running ??= readVersion?.(current.active);
     // Una versión que ya estaba descargada al abrir se aplica antes de empezar a leer. Aquí no se
     // recarga por tiempo: si no tomara el control, la página se recargaría sin fin.
-    if (current.waiting && current.active) {
+    const { waiting, active } = current;
+    if (waiting && active && !(await isRunningVersion(context, waiting))) {
       change({ update: true });
-      takeOver(current.waiting);
+      takeOver(waiting);
     }
     current.addEventListener('updatefound', () => {
       if (current.installing)

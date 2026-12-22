@@ -76,6 +76,10 @@ export type ControllerState = {
   requested: boolean;
   /** Ya se escucha `controllerchange`. */
   listening: boolean;
+  /** La versión que corría al abrir; contra ella se compara lo que llegue. */
+  running?: Promise<string | undefined>;
+  /** La última búsqueda la pidió la persona: hay que contestarle aunque no haya novedades. */
+  searched: boolean;
 };
 
 /** Lo que reciben las piezas: el entorno, el estado y un `change` que también lo actualiza. */

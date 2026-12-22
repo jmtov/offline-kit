@@ -31,4 +31,6 @@ offline.register();
 ```
 La UI (aviso de versión, marca de «descargado») la pone cada app.
 
+Solo se avisa si la versión es otra: una copia idéntica a la que corre (Safari a veces deja una en espera) no cuenta.
+
 Adoptarlo y probarlo: [integración](../referencia/integracion.md). Por dentro: [arquitectura](../referencia/arquitectura.md).
