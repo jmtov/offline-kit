@@ -6,8 +6,9 @@ Estado al 16 dic 2026. Guías por caso: [README](../../README.md). Cómo funcion
 
 | Qué | Estado |
 |---|---|
-| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`. Publicado hasta **`v0.10.0`** (el buzón puede avisar por WebSocket; sin él se consulta): módulos por caso (`./peer`, `./backup`), direcciones propias (`createHttpMailbox`, `agreePairing`, `iceServers`) y `resync()`. `bun run check`: 334 pruebas. |
+| `offline-kit` (`~/Code/Personal/offline-kit`) | `main`. Publicado hasta **`v0.11.0`** (suma reglas `runtime` del service worker; antes, `v0.10.0`: el buzón puede avisar por WebSocket; sin él se consulta): módulos por caso (`./peer`, `./backup`), direcciones propias (`createHttpMailbox`, `agreePairing`, `iceServers`) y `resync()`. `bun run check`: 344 pruebas. |
 | `colaboradocs` (`~/Code/Personal/colaboradocs`) | Rama `offline-kit`, **sin push ni PR**. Usa el kit por `github:jmtov/offline-kit#v0.1.1` (segundo consumidor real, instalado desde GitHub). Probado en `vite preview`; iPhone pendiente. |
+| `musica` (`~/Code/Personal/homelab/musica`) | Sobre **`v0.11.0`** (reglas `runtime` del service worker, 22 dic 2026): carátulas y listas sin red, y la biblioteca guardada con `cache`. Desplegada en `https://musica.casita.lan`. |
 | `salud` (`~/Code/Personal/salud`) | `main`. Local-first y sync entre dispositivos sobre `v0.9.0`, con push. Estado: `salud/docs/planes.md`. |
 | Desplegado en casita | **16 dic 2026:** salud local-first sobre `v0.9.0`, con sync iPhone–Mac probado, en `https://salud.casita.lan`. Se despliega con `SALUD_URL=https://salud.casita.lan bun run deploy`; exige árbol limpio. |
 | https en casita | Caddy con `tls internal` (CA propia, `Caddy Local Authority - 2026 ECC Root`). Perfil instalado en la Mac y en el iPhone de Enrique. El bloque `http://salud.casita.lan` sigue, a propósito. |
