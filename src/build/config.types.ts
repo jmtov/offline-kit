@@ -15,6 +15,21 @@ export type WorkerConfig = {
   navigation: Navigation;
   hashed: string[];
   bypass: string[];
+  runtime: RuntimeRule[];
+};
+
+/** Qué se guarda a medida que se pide (lo que no se conoce al construir). */
+export type RuntimeRule = {
+  /** Nombre del caché; sobrevive a las versiones nuevas de la app. */
+  cache: string;
+  /** Expresión regular (como texto) contra la URL completa. Solo `GET`. */
+  match: string;
+  /** `cache-first` para lo que no cambia (imágenes); `network-first` para datos. */
+  strategy: 'cache-first' | 'network-first';
+  /** Solo `cache-first`: se pide antes a `<via>?url=…`; si falla, al origen. */
+  via?: string;
+  /** Cuántas respuestas guardar; las más viejas se descartan. */
+  max?: number;
 };
 
 export type ServiceWorkerOptions = {
@@ -31,6 +46,8 @@ export type ServiceWorkerOptions = {
    * ninguno. El audio, el video y las peticiones con `Range` siempre se dejan pasar.
    */
   bypass?: string[];
+  /** Lo que se guarda a medida que se pide; gana sobre `bypass`. Ver {@link RuntimeRule}. */
+  runtime?: RuntimeRule[];
   /**
    * Archivos que no se precachean, por ruta relativa a `root` (`/\.m4a$/`). Útil para audio o
    * archivos grandes que la app no necesita al abrir. Por defecto, se guarda todo.

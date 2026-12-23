@@ -121,9 +121,88 @@ const streamed = (request) =>
   request.destination === 'audio' ||
   request.destination === 'video';
 
+// Lo que se va viendo (ver `runtime` en config.types): fuera del precaché y de la versión, así una
+// app nueva no lo borra.
+const kept = (rule) => caches.open(`runtime-${CONFIG.prefix}-${rule.cache}`);
+
+/** Guarda una copia sin que un almacenamiento lleno rompa la respuesta. */
+const keep = async (rule, request, response) => {
+  if (!response.ok) return;
+  try {
+    const cache = await kept(rule);
+    await cache.put(request.url, response.clone());
+    if (!rule.max) return;
+    const keys = await cache.keys();
+    // las primeras son las más viejas
+    await Promise.all(keys.slice(0, -rule.max).map((key) => cache.delete(key)));
+  } catch {
+    // Sin espacio o sin permiso: se sigue sin copia.
+  }
+};
+
+const lookUp = async (rule, request) => {
+  try {
+    return await (await kept(rule)).match(request.url);
+  } catch {
+    return undefined;
+  }
+};
+
+/** Con CORS: una respuesta opaca no dice si salió bien y ocupa de más en la cuota. */
+const readable = async (url) => {
+  try {
+    const response = await fetch(
+      new Request(url, { mode: 'cors', credentials: 'omit' }),
+    );
+    return response.ok ? response : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** La copia; si no hay, `via` (un intermediario propio) y después el origen. */
+const cacheFirst = async (rule, request) => {
+  const saved = await lookUp(rule, request);
+  if (saved) return saved;
+  const through =
+    rule.via &&
+    !request.url.startsWith(rule.via) &&
+    `${rule.via}?url=${encodeURIComponent(request.url)}`;
+  const response =
+    (through && (await readable(through))) || (await readable(request.url));
+  // ninguna se dejó leer: que la pida el navegador como siempre
+  if (!response) return fetch(request);
+  await keep(rule, request, response);
+  return response;
+};
+
+/** La red; si falla o tarda demasiado, lo último que se vio. */
+const networkFirst = async (rule, request) => {
+  const asked = fetch(request).then(async (response) => {
+    await keep(rule, request, response);
+    return response;
+  });
+  const first = await Promise.race([
+    asked.catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, NETWORK_PATIENCE_MS)),
+  ]);
+  if (first && first.status < 500) return first;
+  return (await lookUp(rule, request)) || first || asked;
+};
+const NETWORK_PATIENCE_MS = 4000;
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  // antes que el filtro de origen y `bypass`: una regla puede guardar una API o una imagen ajena
+  const rule = (CONFIG.runtime ?? []).find((candidate) =>
+    new RegExp(candidate.match).test(request.url),
+  );
+  if (rule && !streamed(request)) {
+    const serve = rule.strategy === 'cache-first' ? cacheFirst : networkFirst;
+    event.respondWith(serve(rule, request));
+    return;
+  }
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
   if (streamed(request)) return;

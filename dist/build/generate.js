@@ -31,7 +31,13 @@ export function generateServiceWorker(options) {
         .sort();
     const template = readFileSync(new URL('./sw.template.js', import.meta.url), 'utf8');
     const hash = createHash('sha256').update(template).update(extra);
-    hash.update(JSON.stringify([prefix, navigation, options.hashed, options.bypass]));
+    hash.update(JSON.stringify([
+        prefix,
+        navigation,
+        options.hashed,
+        options.bypass,
+        options.runtime,
+    ]));
     for (const file of files) {
         hash.update(file).update(readFileSync(join(root, file)));
     }
@@ -43,6 +49,7 @@ export function generateServiceWorker(options) {
         navigation,
         hashed: options.hashed ?? ['/assets/'],
         bypass: options.bypass ?? [],
+        runtime: options.runtime ?? [],
     };
     writeFileSync(join(root, OUTPUT), template
         .replace('__CONFIG__', () => JSON.stringify(config))
