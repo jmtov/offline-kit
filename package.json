@@ -11,6 +11,7 @@
     "./sync": "./src/core/sync/index.ts",
     "./peer": "./src/core/peer/index.ts",
     "./backup": "./src/core/backup/index.ts",
+    "./secure": "./src/core/secure/index.ts",
     "./solid": "./src/solid/createOffline.ts",
     "./solid/sync": "./src/solid/createSyncCollection.ts",
     "./build": "./dist/build/generate.js",
