@@ -24,6 +24,12 @@ export { PEER_PROTOCOL_VERSION } from './constants';
 export { diffAgainst, digestOf } from './digest';
 export { checkDescription, sdpFingerprint } from './fingerprint';
 export {
+  type KeepPeerOptions,
+  type KeptPeer,
+  type KeptStatus,
+  keepPeer,
+} from './keep';
+export {
   type PeerLive,
   type PeerLiveOptions,
   startPeerLive,

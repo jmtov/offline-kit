@@ -4,6 +4,7 @@ import {
   MAX_DEVICE_CHARS,
   MAX_DIGEST_ENTRIES,
   MAX_MESSAGE_CHARS,
+  MAX_PRESENCE_CHARS,
   PEER_PROTOCOL_VERSION,
 } from './constants';
 import type {
@@ -94,6 +95,14 @@ export function parseMessage(text: string, spec: PeerSpec): PeerParseResult {
   }
 
   if (raw.type === 'ping') return { ok: true, message: { type: 'ping' } };
+  if (raw.type === 'bye') return { ok: true, message: { type: 'bye' } };
+
+  if (raw.type === 'presence') {
+    if (!isObject(raw.data) || text.length > MAX_PRESENCE_CHARS) {
+      return fail('not-a-message', 'El aviso de presencia está mal formado.');
+    }
+    return { ok: true, message: { type: 'presence', data: raw.data } };
+  }
 
   if (raw.type === 'done') {
     const { received } = raw;

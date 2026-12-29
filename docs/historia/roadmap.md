@@ -76,6 +76,7 @@ Web Crypto, AES-GCM con contraseña. Es lo más fácil de hacer mal: revisarlo c
 
 ## Lo siguiente (16 dic 2026)
 - **Migrar el buzón de salud** (`apps/public`) a `./mailbox` y borrar su `mailbox.room.ts` y sus constantes.
+- **Migrar `peer.device.ts` de salud** a `keepPeer`.
 - **Relay** (guardar cambios cifrados para sincronizar sin coincidir): módulo y preset, aparte del buzón.
 - **Nodo:** módulo para correr un dispositivo sin pantalla (varios emparejados, almacén en archivo, validación de la app). Ver [entre dispositivos](../casos/entre-dispositivos.md).
 - Probar STUN, TURN y un buzón ajeno reales, y tres dispositivos.

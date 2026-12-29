@@ -138,7 +138,13 @@ export function runPeerSync(
       if (!parsed.ok) return fail(parsed.error.code, parsed.error.message);
       const { message } = parsed;
       // el otro puede estar ya en la conexión viva; no cuenta como parte de la ronda
-      if (message.type === 'ping') return;
+      // no son parte de la ronda
+      if (
+        message.type === 'ping' ||
+        message.type === 'presence' ||
+        message.type === 'bye'
+      )
+        return;
 
       if (message.type === 'hello') {
         if (states) return fail('unexpected', 'El saludo llegó dos veces.');

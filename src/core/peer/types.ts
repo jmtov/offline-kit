@@ -29,6 +29,10 @@ export type PeerMessage =
     }
   /** Latido de la conexión viva: «sigo aquí». */
   | { type: 'ping' }
+  /** «Me voy»: se cierra a propósito, sin esperar a que falten los latidos. */
+  | { type: 'bye' }
+  /** Dónde está o qué hace el otro ahora. No se guarda; la app decide qué lleva y lo valida. */
+  | { type: 'presence'; data: Record<string, unknown> }
   /** Cuántos registros recibió y aplicó quien lo envía. */
   | { type: 'done'; received: number };
 

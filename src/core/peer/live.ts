@@ -17,6 +17,8 @@ const DEFAULT_HEARTBEAT_MS = 5_000;
 export type PeerLiveOptions = PeerSessionOptions & {
   /** Llegaron cambios del otro, ya incorporados (después de la primera ronda). */
   onReceive?: (result: MergeResult, collection: string) => void;
+  /** El otro dijo dónde está. Sin validar: es entrada no confiable. */
+  onPresence?: (data: Record<string, unknown>) => void;
   /** Cada cuánto mandar un latido; sin nada del otro en tres latidos, se da por caída. 5 s; 0 lo apaga. */
   heartbeatMs?: number;
   /** La conexión viva terminó sola (se cayó o llegó algo inválido). No se llama con `stop`. */
@@ -28,6 +30,10 @@ export type PeerLive = {
   ready: Promise<PeerResult>;
   /** Manda lo que cambió desde lo último que el otro tiene. Se llama tras cada cambio local; antes de `ready` no hace nada. */
   push(): void;
+  /** Dice al otro dónde se está; antes de `ready` no hace nada. */
+  presence(data: Record<string, unknown>): void;
+  /** Avisa al otro de que se va, para que no espere a que falten los latidos. */
+  bye(): void;
   /** Deja de escuchar y de mandar. No cierra el canal. */
   stop(): void;
 };
@@ -123,11 +129,34 @@ export function startPeerLive(options: PeerLiveOptions): PeerLive {
     }
   }
 
+  function presence(data: Record<string, unknown>) {
+    if (!live) return;
+    try {
+      channel.send(encodeMessage({ type: 'presence', data }));
+    } catch {
+      lost();
+    }
+  }
+
+  function bye() {
+    if (!live) return;
+    try {
+      channel.send(encodeMessage({ type: 'bye' }));
+    } catch {
+      // el canal ya no está: no hay a quién avisar
+    }
+  }
+
   async function handle(text: string) {
     const parsed = parseMessage(text, spec);
     if (!parsed.ok) return end(parsed.error.code, parsed.error.message);
     const { message } = parsed;
     if (message.type === 'ping') return;
+    if (message.type === 'bye') return lost();
+    if (message.type === 'presence') {
+      options.onPresence?.(message.data);
+      return;
+    }
     if (message.type !== 'records') {
       return end('unexpected', 'Llegó un mensaje fuera de lugar.');
     }
@@ -165,5 +194,5 @@ export function startPeerLive(options: PeerLiveOptions): PeerLive {
     return result;
   });
 
-  return { ready, push, stop };
+  return { ready, push, presence, bye, stop };
 }
