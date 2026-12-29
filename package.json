@@ -1,6 +1,6 @@
 {
   "name": "@enrique/offline-kit",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,6 +10,7 @@
     "./outbox": "./src/core/outbox/index.ts",
     "./sync": "./src/core/sync/index.ts",
     "./peer": "./src/core/peer/index.ts",
+    "./mailbox": "./src/core/mailbox/index.ts",
     "./backup": "./src/core/backup/index.ts",
     "./secure": "./src/core/secure/index.ts",
     "./solid": "./src/solid/createOffline.ts",
@@ -23,7 +24,7 @@
   ],
   "scripts": {
     "test": "bun test --conditions browser",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.mailbox.json",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "check": "bun run lint && bun run typecheck && bun run test",

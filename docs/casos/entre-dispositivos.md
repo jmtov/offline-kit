@@ -106,7 +106,7 @@ Cualquiera puede usar su buzón, su STUN o su TURN. El nodo no se configura: se 
 - **Confianza:** un buzón ajeno no puede leer ni suplantar; como mucho, deja de funcionar. TURN solo ve tráfico cifrado.
 
 ## Buzón propio
-Lo que tiene que cumplir: [protocolo del buzón](../referencia/buzon.md).
+Presets y protocolo: [buzón](../referencia/buzon.md).
 
 ## Límites conocidos
 - Los dos extremos de un canal deben estar abiertos a la vez; Safari no sincroniza en segundo plano.

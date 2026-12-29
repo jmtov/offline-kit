@@ -30,6 +30,7 @@ Con datos, la pregunta es **quién tiene la verdad**: si es el servidor, `cache`
 | `@enrique/offline-kit/sync` | Colecciones que viven primero en el equipo, para datos de una persona: `createCollection`, `createIndexedDbSyncStore`, `createMemorySyncStore`. Último gana por `updatedAt`; el remoto (servidor, archivo, nube) es opcional. Ver [docs/referencia/sync.md](docs/referencia/sync.md). |
 | `@enrique/offline-kit/backup` | Exportar e importar un archivo de respaldo: `buildBackup`, `parseBackup`, `previewBackup`, `applyBackup`, `createBackupLog`, `saveFile`. |
 | `@enrique/offline-kit/secure` | Cifrado, firmas e identidad de dispositivo para datos compartidos sin cuentas. Ver [docs/referencia/secure.md](docs/referencia/secure.md). |
+| `@enrique/offline-kit/mailbox` | El lado servidor del buzón, sin proveedor. Presets en [docs/referencia/buzon.md](docs/referencia/buzon.md). |
 | `@enrique/offline-kit/peer` | Sync directo entre dispositivos: emparejado, canal WebRTC, conexión viva y reconexión por buzón. Ver [docs/casos/entre-dispositivos.md](docs/casos/entre-dispositivos.md). |
 | `@enrique/offline-kit/solid/sync` | `createSyncCollection(opciones)`: la colección de `sync` para Solid. `list()`, `state()` y `statusOf(id)` son reactivos y sincroniza sola (al abrir, al volver a primer plano, al volver la red, con reintentos). |
 | `@enrique/offline-kit/cache` | Copias locales de lo que devuelve un API, para leerlo sin red: `createIndexedDbSnapshotStore`, `createMemorySnapshotStore`, `readThrough`, `scopedKey`. Ver [docs/casos/leer-sin-red.md](docs/casos/leer-sin-red.md). |
@@ -50,7 +51,7 @@ offline.register();
 ## Documentos
 
 - `docs/casos/`: una guía por necesidad (tabla de arriba).
-- `docs/referencia/`: [integración](docs/referencia/integracion.md), [arquitectura](docs/referencia/arquitectura.md), [sync](docs/referencia/sync.md), [protocolo del buzón](docs/referencia/buzon.md).
+- `docs/referencia/`: [integración](docs/referencia/integracion.md), [arquitectura](docs/referencia/arquitectura.md), [sync](docs/referencia/sync.md), [buzón](docs/referencia/buzon.md).
 - `docs/historia/`: [plan](docs/historia/roadmap.md) y [diseño de WebRTC](docs/historia/webrtc.md).
 
 ## Desarrollo

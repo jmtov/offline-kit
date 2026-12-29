@@ -1,3 +1,8 @@
+import {
+  MAILBOX_TTL_MS,
+  type MailboxEvent,
+  type MailboxSlot,
+} from '../mailbox/protocol';
 import { createAnswerer, createOfferer } from './connection';
 import {
   PeerConnectionError,
@@ -8,13 +13,7 @@ import { decodePairing, encodePairing } from './pairing';
 import { createSeal, type Seal } from './seal';
 import { type PeerRole, randomHex } from './secret';
 
-export type MailboxSlot = 'offer' | 'answer';
-
-/**
- * Lo que un buzón puede avisar: entró el otro (`join`), se dejó algo en una ranura, o el aviso
- * mismo volvió (`up`) o se cayó (`down`).
- */
-export type MailboxEvent = MailboxSlot | 'join' | 'up' | 'down';
+export type { MailboxEvent, MailboxSlot };
 
 /** Avisos abiertos. `live`: ahora mismo llegan; si no, hay que consultar. */
 export type MailboxWatch = { live(): boolean; close(): void };
@@ -59,7 +58,7 @@ const DEFAULT_REFRESH_MS = 60_000;
 const DEFAULT_CONNECT_MS = 15_000;
 const DEFAULT_LIVE_MS = 5 * 60_000;
 /** Lo que el buzón guarda una nota: pasado esto, quien entra ya no la encuentra. */
-const NOTE_TTL_MS = 90_000;
+const NOTE_TTL_MS = MAILBOX_TTL_MS;
 
 type Report = (progress: ReconnectProgress) => void;
 
