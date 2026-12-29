@@ -11,18 +11,26 @@ export type SealedRecord = SyncRecord & { box: string };
 export function createSealedStore<T extends SyncRecord>(
   inner: SyncStore<SealedRecord>,
   key: CryptoKey,
+  /** Cuántos registros no se pudieron abrir en la última lectura. */
+  onUnreadable?: (count: number) => void,
 ): SyncStore<T> {
   return {
     async readAll() {
       const sealed = await inner.readAll();
-      return Promise.all(
-        sealed.map(async (record) => ({
-          ...record,
-          data: JSON.parse(
-            await decryptText(key, record.data.box, record.id),
-          ) as T,
-        })),
+      // uno dañado o de otra clave se salta: no deja sin abrir a los demás (sigue guardado)
+      const opened = await Promise.all(
+        sealed.map(async (record) => {
+          try {
+            const text = await decryptText(key, record.data.box, record.id);
+            return [{ ...record, data: JSON.parse(text) as T }];
+          } catch {
+            return [];
+          }
+        }),
       );
+      const readable = opened.flat();
+      onUnreadable?.(sealed.length - readable.length);
+      return readable;
     },
     readCursor: () => inner.readCursor(),
     async write(records, cursor) {

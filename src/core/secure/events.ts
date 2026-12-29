@@ -76,68 +76,95 @@ export type VerifiedLog = {
   rejected: SignedEvent[];
   /** Los dispositivos que hoy pueden firmar, con su usuario. */
   devices: Map<string, DeviceAdded>;
+  /** Id de evento → usuario del dispositivo que lo firmó. No incluye lo que firma la raíz. */
+  authors: Map<string, string>;
 };
 
+/** El alta, si el contenido tiene la forma esperada. */
+function readAdded(payload: unknown): DeviceAdded | null {
+  if (!isObject(payload) || !isObject(payload.publicKey)) return null;
+  const { kty, crv, x, y } = payload.publicKey;
+  if (![kty, crv, x, y].every((part) => typeof part === 'string')) return null;
+  if (typeof payload.userId !== 'string') return null;
+  return payload as DeviceAdded;
+}
+
+const readRemoved = (payload: unknown): DeviceRemoved | null =>
+  isObject(payload) && typeof payload.deviceId === 'string'
+    ? (payload as DeviceRemoved)
+    : null;
+
+async function isAuthentic(event: SignedEvent, publicKey: PublicJwk) {
+  return (
+    (await contentId(event)) === event.id &&
+    (await verify(publicKey, event.id, event.signature))
+  );
+}
+
 /**
- * Qué eventos valen en un espacio. Un dispositivo firma desde que lo da de alta la raíz u otro
- * dispositivo válido, y hasta que lo quitan. La hora la pone quien firma: un dispositivo quitado
- * podría fechar hacia atrás, así que al quitarlo hay que cambiar el secreto del espacio.
+ * Qué eventos valen en un espacio. Solo la raíz da altas y bajas, y una baja es definitiva:
+ * ni otra alta la revive. Un dispositivo dado de baja no firma nada fechado desde entonces. La
+ * hora la pone quien firma, así que podría fechar hacia atrás: tras quitarlo hay que cambiar el
+ * secreto del espacio.
  */
 export async function verifyLog(
   events: readonly SignedEvent[],
   root: PublicJwk,
 ): Promise<VerifiedLog> {
   const spaceId = await keyId(root);
-  const devices = new Map<string, DeviceAdded>();
+  const added = new Map<string, DeviceAdded>();
+  const removedAt = new Map<string, number>();
   const valid: SignedEvent[] = [];
   const rejected: SignedEvent[] = [];
-  let waiting = orderEvents(events);
+  const others: SignedEvent[] = [];
 
-  async function accept(event: SignedEvent): Promise<boolean | 'later'> {
-    if (event.spaceId !== spaceId) return false;
-    const fromRoot = event.deviceId === spaceId;
-    // la raíz solo da altas y bajas
-    if (
-      fromRoot &&
-      event.type !== DEVICE_ADDED &&
-      event.type !== DEVICE_REMOVED
-    ) {
-      return false;
-    }
-    const publicKey = fromRoot ? root : devices.get(event.deviceId)?.publicKey;
-    if (!publicKey) return 'later';
-    if ((await contentId(event)) !== event.id) return false;
-    if (!(await verify(publicKey, event.id, event.signature))) return false;
-    if (event.type === DEVICE_ADDED) {
-      const added = event.payload as DeviceAdded;
-      devices.set(await keyId(added.publicKey), added);
-    }
-    if (event.type === DEVICE_REMOVED) {
-      devices.delete((event.payload as DeviceRemoved).deviceId);
-    }
-    return true;
-  }
-
-  // un alta puede venir fechada después de lo que firmó (relojes distintos): se repite mientras avance
-  let progressed = true;
-  while (progressed && waiting.length > 0) {
-    progressed = false;
-    const later: SignedEvent[] = [];
-    for (const event of waiting) {
-      const verdict = await accept(event);
-      if (verdict === 'later') {
-        later.push(event);
+  // primero las altas y bajas, para que el resultado no dependa de los relojes
+  for (const event of orderEvents(events)) {
+    const membership =
+      event.type === DEVICE_ADDED || event.type === DEVICE_REMOVED;
+    if (event.spaceId !== spaceId) rejected.push(event);
+    else if (!membership) others.push(event);
+    else if (event.deviceId !== spaceId || !(await isAuthentic(event, root))) {
+      rejected.push(event);
+    } else if (event.type === DEVICE_ADDED) {
+      const device = readAdded(event.payload);
+      if (!device) {
+        rejected.push(event);
         continue;
       }
-      progressed = true;
-      (verdict ? valid : rejected).push(event);
+      const id = await keyId(device.publicKey);
+      if (!added.has(id)) added.set(id, device);
+      valid.push(event);
+    } else {
+      const removed = readRemoved(event.payload);
+      if (!removed) {
+        rejected.push(event);
+        continue;
+      }
+      // en orden: la primera baja es la que cuenta
+      if (!removedAt.has(removed.deviceId)) {
+        removedAt.set(removed.deviceId, event.updatedAt);
+      }
+      valid.push(event);
     }
-    waiting = later;
   }
 
-  return {
-    events: orderEvents(valid),
-    rejected: [...rejected, ...waiting],
-    devices,
-  };
+  const authors = new Map<string, string>();
+  for (const event of others) {
+    const device = added.get(event.deviceId);
+    const until = removedAt.get(event.deviceId) ?? Number.POSITIVE_INFINITY;
+    if (
+      device &&
+      event.updatedAt < until &&
+      (await isAuthentic(event, device.publicKey))
+    ) {
+      valid.push(event);
+      authors.set(event.id, device.userId);
+    } else {
+      rejected.push(event);
+    }
+  }
+
+  for (const id of removedAt.keys()) added.delete(id);
+  return { events: orderEvents(valid), rejected, devices: added, authors };
 }

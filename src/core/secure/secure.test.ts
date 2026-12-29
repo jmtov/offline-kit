@@ -25,8 +25,8 @@ async function space() {
       payload,
       updatedAt: at,
     });
-  const add = (by: Signer, who: Signer, at?: number) =>
-    event(by, DEVICE_ADDED, { publicKey: who.publicKey, userId: 'u1' }, at);
+  const add = (by: Signer, who: Signer, at?: number, userId: string = 'u1') =>
+    event(by, DEVICE_ADDED, { publicKey: who.publicKey, userId }, at);
   return { root, device, event, add };
 }
 
@@ -127,18 +127,62 @@ describe('verifyLog', () => {
 
   test('un dispositivo quitado deja de firmar', async () => {
     const { root, device, event, add } = await space();
+    const events = [
+      await add(root, device, 1),
+      await event(device, 'x', 'antes', 2),
+      await event(root, DEVICE_REMOVED, { deviceId: device.id }, 3),
+      await event(device, 'x', 'después', 4),
+    ];
+    const log = await verifyLog(events, root.publicKey);
+    const payloads = log.events.map((item) => item.payload);
+    expect(payloads).toContain('antes');
+    expect(payloads).not.toContain('después');
+    expect(log.devices.has(device.id)).toBe(false);
+  });
+
+  test('la baja es definitiva aunque haya un alta con fecha posterior', async () => {
+    const { root, device, event, add } = await space();
+    const events = [
+      await event(root, DEVICE_REMOVED, { deviceId: device.id }, 3),
+      await add(root, device, 9),
+      await event(device, 'x', 'después', 10),
+    ];
+    const log = await verifyLog(events, root.publicKey);
+    expect(log.devices.has(device.id)).toBe(false);
+    expect(log.events.map((item) => item.payload)).not.toContain('después');
+  });
+
+  test('un dispositivo no da altas ni bajas', async () => {
+    const { root, device, event, add } = await space();
     const second = await createSigner();
     const events = [
       await add(root, device, 1),
       await add(device, second, 2),
-      await event(second, 'x', 'antes', 3),
-      await event(device, DEVICE_REMOVED, { deviceId: second.id }, 4),
-      await event(second, 'x', 'después', 5),
+      await event(device, DEVICE_REMOVED, { deviceId: device.id }, 3),
     ];
     const log = await verifyLog(events, root.publicKey);
-    expect(log.events.map((item) => item.payload)).not.toContain('después');
-    expect(log.events.map((item) => item.payload)).toContain('antes');
-    expect(log.devices.has(second.id)).toBe(false);
+    expect([...log.devices.keys()]).toEqual([device.id]);
+    expect(log.rejected).toHaveLength(2);
+  });
+
+  test('el autor es el usuario del dispositivo que firmó', async () => {
+    const { root, device, event, add } = await space();
+    const mine = await event(device, 'x', { by: 'otra persona' }, 2);
+    const log = await verifyLog(
+      [await add(root, device, 1, 'ana'), mine],
+      root.publicKey,
+    );
+    expect(log.authors.get(mine.id)).toBe('ana');
+  });
+
+  test('un alta o baja mal formada se rechaza sin fallar', async () => {
+    const { root, event } = await space();
+    const events = [
+      await event(root, DEVICE_ADDED, { userId: 'u' }),
+      await event(root, DEVICE_REMOVED, null),
+    ];
+    const log = await verifyLog(events, root.publicKey);
+    expect(log.rejected).toHaveLength(2);
   });
 });
 
@@ -159,5 +203,29 @@ describe('createSealedStore', () => {
     expect(JSON.stringify(await inner.readAll())).not.toContain('secreto');
     const again = await open();
     expect(again.get('n')).toEqual({ id: 'n', updatedAt: 1, text: 'secreto' });
+  });
+
+  test('un registro que no descifra no deja sin abrir a los demás', async () => {
+    const inner = createMemorySyncStore<SealedRecord>();
+    const key = await deriveKey(randomBytes(32), 'local');
+    type Note = { id: string; updatedAt: number };
+    let unreadable = 0;
+    const store = createSealedStore<Note>(inner, key, (count) => {
+      unreadable = count;
+    });
+    const local = (id: string) => ({
+      id,
+      data: { id, updatedAt: 1 },
+      pending: false,
+      rejected: null,
+    });
+    await store.write([local('bueno')]);
+    await inner.write([
+      { ...local('malo'), data: { id: 'malo', updatedAt: 1, box: 'AAAA' } },
+    ]);
+    expect((await store.readAll()).map((record) => record.id)).toEqual([
+      'bueno',
+    ]);
+    expect(unreadable).toBe(1);
   });
 });
