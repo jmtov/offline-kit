@@ -162,4 +162,34 @@ describe('keepPeer', () => {
     one.kept.stop();
     expect(one.searches[1]?.aborted).toBe(true);
   });
+
+  test('entrega el resultado de la ronda, al buscar y con un canal dado', async () => {
+    const { a, b } = createChannelPair();
+    const synced: (string | undefined)[] = [];
+    const [one, two] = await Promise.all(
+      ['uno', 'dos'].map(async (name) =>
+        keepPeer({
+          app: 'x',
+          device: name,
+          secret: 's',
+          role: 'offerer',
+          mailbox: { put: async () => {}, get: async () => null },
+          collections: {
+            items: { collection: await collectionOf(name), validate: isItem },
+          },
+          heartbeatMs: 0,
+          reconnect: fakeReconnect([a]).reconnect,
+          onSync: (result) => synced.push(result.theirDevice),
+        }),
+      ),
+    );
+    void one?.seek();
+    const result = await two?.run(b);
+    await settle();
+    expect(result?.ok && result.theirDevice).toBe('uno');
+    expect(synced.sort()).toEqual(['dos', 'uno']);
+    one?.stop();
+    two?.stop();
+    expect(await two?.run(b)).toBeUndefined();
+  });
 });

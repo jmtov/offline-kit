@@ -5,6 +5,7 @@ import {
   type ReconnectProgress,
   reconnectPeer,
 } from './rendezvous';
+import type { PeerResult } from './types';
 
 /** Lo que va pasando con un emparejado. */
 export type KeptStatus = ReconnectProgress | 'syncing' | 'connected';
@@ -22,12 +23,16 @@ export type KeepPeerOptions = Pick<
     /** Se lee en cada búsqueda: la configuración puede cambiar. */
     connection?: () => ReconnectOptions['connection'];
     onStatus?: (status: KeptStatus) => void;
+    /** Terminó bien la primera ronda de una conexión, abierta por el buzón o con `run`. */
+    onSync?: (result: Extract<PeerResult, { ok: true }>) => void;
     /** Hasta ahora estuvieron al día: al conectar, cada tanto mientras dure, y al cortarse. */
     onSeen?: () => void;
     /** Espera tras caerse antes de volver a buscar. 2 s. */
     retryMs?: number;
     /** Cada cuánto avisar `onSeen` conectados. 60 s. */
     seenMs?: number;
+    /** Margen para que salga lo último antes de cerrar la conexión por debajo. 500 ms. */
+    closeDelayMs?: number;
     /** Para pruebas. */
     reconnect?: typeof reconnectPeer;
   };
@@ -41,7 +46,6 @@ type Connection = {
 
 const RETRY_MS = 2_000;
 const SEEN_MS = 60_000;
-/** Margen para que salga lo último antes de cerrar la conexión por debajo. */
 const CLOSE_DELAY_MS = 500;
 
 /**
@@ -79,7 +83,7 @@ export function keepPeer(options: KeepPeerOptions) {
     options.onPresence?.(undefined);
     live.stop();
     link.close();
-    if (close) setTimeout(close, CLOSE_DELAY_MS);
+    if (close) setTimeout(close, options.closeDelayMs ?? CLOSE_DELAY_MS);
   }
 
   /** Busca al emparejado hasta encontrarlo. */
@@ -113,7 +117,10 @@ export function keepPeer(options: KeepPeerOptions) {
     retry = setTimeout(() => void seek(), options.retryMs ?? RETRY_MS);
   }
 
-  /** Sincroniza sobre un canal ya abierto y lo deja vivo. */
+  /**
+   * Sincroniza sobre un canal ya abierto y lo deja vivo. Entrega el resultado de la primera ronda;
+   * nada si ya se había dejado al emparejado.
+   */
   async function run(link: PeerLink, close?: () => void) {
     if (stopped) return;
     stopSearch();
@@ -133,9 +140,13 @@ export function keepPeer(options: KeepPeerOptions) {
     connection = current;
     const result = await live.ready;
     // si mientras tanto se le dejó o entró otro canal, esto ya no manda
-    if (connection !== current) return;
-    if (!result.ok) return lost();
+    if (connection !== current) return result;
+    if (!result.ok) {
+      lost();
+      return result;
+    }
     current.synced = true;
+    options.onSync?.(result);
     report('connected');
     if (mine) live.presence(mine);
     options.onSeen?.();
@@ -144,6 +155,7 @@ export function keepPeer(options: KeepPeerOptions) {
       () => options.onSeen?.(),
       options.seenMs ?? SEEN_MS,
     );
+    return result;
   }
 
   return {

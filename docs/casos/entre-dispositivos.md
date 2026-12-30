@@ -87,7 +87,7 @@ Todo lo del kit se importa de `@enrique/offline-kit/peer`.
 |---|---|
 | Protocolo, sesión y conexión viva | Qué colecciones se sincronizan y `validate` |
 | Emparejado, secreto y cifrado del buzón | Dónde guarda los emparejados |
-| Reconexión (`reconnectPeer`), cliente del buzón (`createHttpMailbox`) y quien mantiene viva la conexión (`keepPeer`) | La dirección del buzón, o uno propio (`Mailbox`: `put`/`get`) |
+| Reconexión (`reconnectPeer`), cliente del buzón (`createHttpMailbox`) y quien mantiene viva la conexión (`keepPeer`; `onSync` y `run` entregan lo que dio cada ronda) | La dirección del buzón, o uno propio (`Mailbox`: `put`/`get`) |
 | Implementación de WebRTC inyectable (`factory`) | La pantalla |
 
 ## Direcciones propias
