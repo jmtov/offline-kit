@@ -1,6 +1,6 @@
 {
   "name": "@enrique/offline-kit",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -16,6 +16,7 @@
     "./solid": "./src/solid/createOffline.ts",
     "./solid/sync": "./src/solid/createSyncCollection.ts",
     "./solid/peer": "./src/solid/createPeerStore.ts",
+    "./solid/pairing": "./src/solid/createPairingFlow.ts",
     "./build": "./dist/build/generate.js",
     "./vite": "./dist/build/vite.js"
   },

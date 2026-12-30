@@ -81,6 +81,24 @@ Web Crypto, AES-GCM con contraseña. Es lo más fácil de hacer mal: revisarlo c
 - **Nodo:** módulo para correr un dispositivo sin pantalla (varios emparejados, almacén en archivo, validación de la app). Ver [entre dispositivos](../casos/entre-dispositivos.md).
 - Probar STUN, TURN y un buzón ajeno reales, y tres dispositivos.
 
+## Inventario de duplicados en las apps (30 dic 2026)
+Revisadas: `ordenes-de-servicio` (kit `v0.15.0`, rama `reorganize`) y `colaboradocs` (kit `v0.3.0`). Nada de esto está decidido.
+
+| Qué | Dónde está | Destino propuesto |
+|---|---|---|
+| Buzón en Cloudflare (Worker y Durable Object) | `ordenes`, `salud`: casi el mismo archivo, copiado del preset | Módulo en el kit (`mailbox/cloudflare`) |
+| Varios emparejados a la vez | `ordenes/space/pairing/connections.store.ts`, paralelo a `createPeerStore` | Que use `createPeerStore`. Le falta: guardado asíncrono (IndexedDB), lista que manda desde fuera (altas y bajas firmadas), presencia y «no logran conectarse» |
+| Despedirse al cerrar la pestaña y reconectar al recuperarla (`pagehide`, `pageshow`) | Solo `ordenes` | `createPeerStore`: `salud` también lo gana |
+| Mostrar y escanear QR | `ordenes`, `salud`: el escáner es idéntico | `ui` |
+| Aviso de versión nueva | `colaboradocs` (el más completo: se puede descartar), `ordenes`, `musica` | `ui` |
+| Posponer el aviso de respaldo | `ordenes` (no usa `createBackupLog`) | `backup`: sumar `snooze` |
+| Guardar sin hoja de compartir en computador | `ordenes/shared/download.ts` | `backup` |
+| Pedir almacenamiento persistente | `ordenes`, `musica` (4 sitios) | Ya lo hace `createOffline().register()`: quitar las copias donde se registre |
+| Saber qué dispositivo es | `ordenes/space/device/detect.utils.ts` | `describeThisDevice` devolviendo también tipo y sistema |
+| Saber si hay red | `colaboradocs` (`useOnline`), `musica` (`shared/connection.ts`) | `solid` |
+
+Se queda en cada app: la invitación con contraseña y permisos de `ordenes`; la cola de operaciones y «disponible sin conexión» de `colaboradocs`.
+
 ## Fuera del kit, pero pendiente (en `salud/docs/planes.md`)
 - **iPhone de Migue:** perfil de la CA, confianza total y PWA reinstalada desde `https://salud.casita.lan`.
 - **`COOKIE_SECURE: "true"`**, `deploy.sh` a https y quitar el bloque `http://`, **cuando Migue ya use https**.

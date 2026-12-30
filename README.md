@@ -34,6 +34,7 @@ Con datos, la pregunta es **quién tiene la verdad**: si es el servidor, `cache`
 | `@enrique/offline-kit/peer` | Sync directo entre dispositivos: emparejado, canal WebRTC, conexión viva y reconexión por buzón. Ver [docs/casos/entre-dispositivos.md](docs/casos/entre-dispositivos.md). |
 | `@enrique/offline-kit/solid/sync` | `createSyncCollection(opciones)`: la colección de `sync` para Solid. `list()`, `state()` y `statusOf(id)` son reactivos y sincroniza sola (al abrir, al volver a primer plano, al volver la red, con reintentos). |
 | `@enrique/offline-kit/solid/peer` | `createPeerStore(opciones)`: todos los emparejados de una app (emparejar, reconectar, mandar cambios, olvidar), con señales. |
+| `@enrique/offline-kit/solid/pairing` | `createPairingFlow(opciones)`: los pasos de «Agregar dispositivo» (mostrar o leer el código, confirmar, sincronizar), sin pantalla. |
 | `@enrique/offline-kit/cache` | Copias locales de lo que devuelve un API, para leerlo sin red: `createIndexedDbSnapshotStore`, `createMemorySnapshotStore`, `readThrough`, `scopedKey`. Ver [docs/casos/leer-sin-red.md](docs/casos/leer-sin-red.md). |
 
 La UI (aviso de versión, marca de «descargado») la pone cada app. Las opciones del service worker están en el JSDoc de `ServiceWorkerOptions`.
