@@ -67,6 +67,7 @@ export function createPeerDevice(initial: Pairing, options: PeerDeviceOptions) {
     push: kept.push,
     seek: kept.seek,
     run: kept.run,
+    leave: kept.leave,
     /** Corta y no vuelve a buscarlo. */
     stop() {
       stopped = true;

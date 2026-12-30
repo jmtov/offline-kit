@@ -91,7 +91,24 @@ export function createPeerStore(options: PeerStoreOptions) {
     for (const device of devices()) device.push();
   });
 
+  /** Al cerrar o recargar la página: que los conectados no esperen a que falten los latidos. */
+  function leave() {
+    for (const device of devices()) device.leave();
+  }
+
+  /** El navegador recuperó la página tal cual (volver atrás, reabrir): se vuelve a buscar. */
+  function comeBack(event: Event) {
+    if (!(event as PageTransitionEvent).persisted) return;
+    for (const device of devices()) void device.seek();
+  }
+
+  // donde no hay página (pruebas, un nodo sin pantalla) no llegan y no pasa nada
+  globalThis.addEventListener?.('pagehide', leave);
+  globalThis.addEventListener?.('pageshow', comeBack);
+
   onCleanup(() => {
+    globalThis.removeEventListener?.('pagehide', leave);
+    globalThis.removeEventListener?.('pageshow', comeBack);
     for (const device of devices()) device.stop();
   });
 

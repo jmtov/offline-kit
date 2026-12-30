@@ -192,4 +192,47 @@ describe('keepPeer', () => {
     two?.stop();
     expect(await two?.run(b)).toBeUndefined();
   });
+
+  test('leave se despide y corta; seek vuelve a buscarlo', async () => {
+    const channel = createChannelPair();
+    const silent = (link: (typeof channel)['a']) => ({
+      ...link,
+      close: () => {},
+      onClose: () => () => {},
+    });
+    const searches = [0, 0];
+    const [one, two] = await Promise.all(
+      [silent(channel.a), silent(channel.b)].map(async (link, index) => {
+        const fake = fakeReconnect([link]);
+        return keepPeer({
+          app: 'x',
+          secret: 's',
+          role: 'offerer',
+          mailbox: { put: async () => {}, get: async () => null },
+          collections: {
+            items: { collection: await collectionOf(), validate: isItem },
+          },
+          heartbeatMs: 0,
+          retryMs: 1_000,
+          reconnect: (options) => {
+            searches[index] = (searches[index] ?? 0) + 1;
+            return fake.reconnect?.(options) ?? Promise.resolve(null);
+          },
+        });
+      }),
+    );
+    void one?.seek();
+    void two?.seek();
+    await settle();
+    one?.leave();
+    await settle();
+    expect(one?.status()).toBe('waiting');
+    expect(two?.status()).toBe('waiting');
+    expect(searches).toEqual([1, 1]);
+    void one?.seek();
+    await settle();
+    expect(searches[0]).toBe(2);
+    one?.stop();
+    two?.stop();
+  });
 });

@@ -88,7 +88,7 @@ Revisadas: `ordenes-de-servicio` (kit `v0.15.0`, rama `reorganize`) y `colaborad
 |---|---|---|
 | Buzón en Cloudflare (Worker y Durable Object) | `ordenes`, `salud`: casi el mismo archivo, copiado del preset | Módulo en el kit (`mailbox/cloudflare`) |
 | Varios emparejados a la vez | `ordenes/space/pairing/connections.store.ts`, paralelo a `createPeerStore` | Que use `createPeerStore`. Le falta: guardado asíncrono (IndexedDB), lista que manda desde fuera (altas y bajas firmadas), presencia y «no logran conectarse» |
-| Despedirse al cerrar la pestaña y reconectar al recuperarla (`pagehide`, `pageshow`) | Solo `ordenes` | `createPeerStore`: `salud` también lo gana |
+| Despedirse al cerrar la pestaña y reconectar al recuperarla (`pagehide`, `pageshow`) | `ordenes`, y el kit desde `0.19.0` | Hecho en `createPeerStore`; `ordenes` lo gana al migrar |
 | Mostrar y escanear QR | `ordenes`, `salud`: el escáner es idéntico | `ui` |
 | Aviso de versión nueva | `colaboradocs` (el más completo: se puede descartar), `ordenes`, `musica` | `ui` |
 | Posponer el aviso de respaldo | `ordenes` (no usa `createBackupLog`) | `backup`: sumar `snooze` |

@@ -171,4 +171,66 @@ describe('createPeerStore', () => {
     await settle();
     expect(b.items.all()).toEqual([one]);
   });
+
+  test('al cerrar la página se despide; si se recupera, vuelve a buscar', async () => {
+    let searches = 0;
+    const { a: linkA, b: linkB } = createChannelPair();
+    // sin avisos de cierre: soltar un lado no vuelve a disparar la búsqueda
+    const silent = (link: typeof linkA) => ({
+      ...link,
+      close: () => {},
+      onClose: () => () => {},
+    });
+    let dispose = () => {};
+    const storage = memoryStorage([
+      { secret: 'a'.repeat(64), role: 'offerer' },
+    ]);
+    const items = await collectionOf();
+    const other = await device({
+      storage: memoryStorage([{ secret: 'a'.repeat(64), role: 'answerer' }]),
+      reconnect: (() => {
+        let first = true;
+        return async () => {
+          if (!first) return new Promise<never>(() => {});
+          first = false;
+          return { link: silent(linkB), close: () => {} };
+        };
+      })(),
+    });
+    const peer = createRoot((stop) => {
+      dispose = stop;
+      return createPeerStore({
+        app: 'x',
+        collections: () => ({
+          items: { collection: items, validate: isRecord },
+        }),
+        track: () => items.list(),
+        storage,
+        mailbox: () => noMailbox,
+        closeDelayMs: 0,
+        reconnect: async () => {
+          searches++;
+          if (searches > 1) return new Promise<never>(() => {});
+          return { link: silent(linkA), close: () => {} };
+        },
+      });
+    });
+    await settle();
+    expect(statuses(other)).toEqual(['connected']);
+    const show = (persisted: boolean) =>
+      globalThis.dispatchEvent(
+        Object.assign(new Event('pageshow'), { persisted }),
+      );
+
+    globalThis.dispatchEvent(new Event('pagehide'));
+    expect(peer.devices()[0]?.status()).toBe('waiting');
+    expect(storage.load()).toHaveLength(1);
+    show(false);
+    expect(searches).toBe(1);
+    show(true);
+    expect(searches).toBe(2);
+    dispose();
+    show(true);
+    expect(searches).toBe(2);
+  });
 });

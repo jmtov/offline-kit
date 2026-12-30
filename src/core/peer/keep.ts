@@ -168,6 +168,13 @@ export function keepPeer(options: KeepPeerOptions) {
       mine = data;
       connection?.live.presence(data);
     },
+    /** Se despide y corta, sin olvidarlo: `seek` vuelve a buscarlo. */
+    leave() {
+      connection?.live.bye();
+      stopSearch();
+      release();
+      report('waiting');
+    },
     /** Corta y no vuelve a buscarlo. */
     stop() {
       stopped = true;
