@@ -86,7 +86,8 @@ Todo lo del kit se importa de `@enrique/offline-kit/peer`.
 | El kit | La app |
 |---|---|
 | Protocolo, sesión y conexión viva | Qué colecciones se sincronizan y `validate` |
-| Emparejado, secreto y cifrado del buzón | Dónde guarda los emparejados |
+| Emparejado, secreto y cifrado del buzón; el código corto (`writeMeetingCode`) y el nombre del dispositivo | El prefijo del código |
+| La lista de emparejados (`createPeerStore`, de `solid/peer`) y cómo se guarda (`createPairingStorage`) | Las claves de guardado |
 | Reconexión (`reconnectPeer`), cliente del buzón (`createHttpMailbox`) y quien mantiene viva la conexión (`keepPeer`; `onSync` y `run` entregan lo que dio cada ronda) | La dirección del buzón, o uno propio (`Mailbox`: `put`/`get`) |
 | Implementación de WebRTC inyectable (`factory`) | La pantalla |
 

@@ -21,6 +21,12 @@ export {
   type RtcPeerLike,
 } from './connection.types';
 export { PEER_PROTOCOL_VERSION } from './constants';
+export {
+  decodeDevice,
+  describeThisDevice,
+  encodeDevice,
+  thisDeviceName,
+} from './deviceName';
 export { diffAgainst, digestOf } from './digest';
 export { checkDescription, sdpFingerprint } from './fingerprint';
 export {
@@ -36,6 +42,12 @@ export {
 } from './live';
 export { createHttpMailbox } from './mailbox';
 export {
+  type MeetingCode,
+  newMeetingSecret,
+  readMeetingCode,
+  writeMeetingCode,
+} from './meetingCode';
+export {
   checkHello,
   encodeMessage,
   helloOf,
@@ -48,6 +60,14 @@ export {
   type PairingResult,
   pairingKind,
 } from './pairing';
+export {
+  createPairingStorage,
+  installationId,
+  type Pairing,
+  type PairingStorage,
+  parsePairings,
+  type StorageKeys,
+} from './pairings';
 export {
   type AnswerRelay,
   createAnswerRelay,
