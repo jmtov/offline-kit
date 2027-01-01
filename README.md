@@ -61,3 +61,7 @@ offline.register();
 `bun run check` (las pruebas corren con `--conditions browser`: sin eso Solid carga su build de servidor y las señales no reaccionan) (lint, typecheck y pruebas). Instalar: [docs/referencia/integracion.md](docs/referencia/integracion.md#1-instalar).
 
 `dist/` **se versiona**: Node no ejecuta `.ts` dentro de `node_modules`, así que `./vite` y `./build` salen compilados (`bun run build`). Tras tocar `src/build/`, volver a construir y subir `dist/` en el mismo commit. `core` y `solid` se consumen como `.ts` (los transforma Vite).
+
+## Licencia
+
+[AGPL-3.0-or-later](LICENSE).
