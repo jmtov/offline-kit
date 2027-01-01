@@ -1,6 +1,6 @@
 {
   "name": "@enrique/offline-kit",
-  "version": "0.19.1",
+  "version": "0.20.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -14,6 +14,7 @@
     "./mailbox": "./src/core/mailbox/index.ts",
     "./backup": "./src/core/backup/index.ts",
     "./secure": "./src/core/secure/index.ts",
+    "./transfer": "./src/core/transfer/index.ts",
     "./solid": "./src/solid/createOffline.ts",
     "./solid/sync": "./src/solid/createSyncCollection.ts",
     "./solid/peer": "./src/solid/createPeerStore.ts",
